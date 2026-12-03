@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-02T03:30:28.909Z",
+  "generatedAt": "2026-12-03T03:30:50.674Z",
   "eslintVersions": {
     "v9": "9.39.5",
     "v10": "10.16.0"
@@ -444,7 +444,7 @@
     },
     {
       "name": "@next/eslint-plugin-next",
-      "version": "16.4.6",
+      "version": "16.5.0",
       "declaredPeerRange": null,
       "weeklyDownloads": 29073121,
       "results": {
@@ -457,7 +457,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "@next/eslint-plugin-next": "16.4.6"
+              "@next/eslint-plugin-next": "16.5.0"
             }
           }
         },
@@ -470,7 +470,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.16.0",
-              "@next/eslint-plugin-next": "16.4.6"
+              "@next/eslint-plugin-next": "16.5.0"
             }
           }
         }
@@ -514,7 +514,7 @@
     },
     {
       "name": "eslint-plugin-storybook",
-      "version": "11.0.0",
+      "version": "11.0.1",
       "declaredPeerRange": ">=8",
       "weeklyDownloads": 7567976,
       "results": {
@@ -529,7 +529,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "eslint-plugin-storybook": "11.0.0",
+              "eslint-plugin-storybook": "11.0.1",
               "@typescript-eslint/parser": "8.74.0",
               "typescript": "6.0.3",
               "@typescript-eslint/utils": "8.74.0"
@@ -547,7 +547,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.16.0",
-              "eslint-plugin-storybook": "11.0.0",
+              "eslint-plugin-storybook": "11.0.1",
               "@typescript-eslint/parser": "8.74.0",
               "typescript": "6.0.3",
               "@typescript-eslint/utils": "8.74.0"
@@ -1611,7 +1611,7 @@
     },
     {
       "name": "@eslint-react/eslint-plugin",
-      "version": "5.30.7",
+      "version": "5.30.8",
       "declaredPeerRange": "*",
       "weeklyDownloads": 1502554,
       "results": {
@@ -1626,7 +1626,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "@eslint-react/eslint-plugin": "5.30.7",
+              "@eslint-react/eslint-plugin": "5.30.8",
               "@typescript-eslint/parser": "8.74.0",
               "typescript": "6.0.3",
               "@typescript-eslint/utils": "8.74.0"
@@ -1644,7 +1644,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.16.0",
-              "@eslint-react/eslint-plugin": "5.30.7",
+              "@eslint-react/eslint-plugin": "5.30.8",
               "@typescript-eslint/parser": "8.74.0",
               "typescript": "6.0.3",
               "@typescript-eslint/utils": "8.74.0"
@@ -1818,7 +1818,7 @@
               "eslint": "9.39.5",
               "eslint-plugin-svelte": "3.24.1",
               "svelte-eslint-parser": "1.13.0",
-              "svelte": "5.59.2"
+              "svelte": "5.60.0"
             }
           }
         },
@@ -1837,7 +1837,7 @@
               "eslint": "10.16.0",
               "eslint-plugin-svelte": "3.24.1",
               "svelte-eslint-parser": "1.13.0",
-              "svelte": "5.59.2"
+              "svelte": "5.60.0"
             }
           }
         }
