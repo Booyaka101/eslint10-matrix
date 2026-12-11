@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T03:28:43.579Z",
+  "generatedAt": "2026-12-11T03:28:13.422Z",
   "eslintVersions": {
     "v9": "9.39.5",
     "v10": "10.16.0"
@@ -514,7 +514,7 @@
     },
     {
       "name": "eslint-plugin-storybook",
-      "version": "11.0.3",
+      "version": "11.0.4",
       "declaredPeerRange": ">=8",
       "weeklyDownloads": 7567976,
       "results": {
@@ -529,7 +529,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "eslint-plugin-storybook": "11.0.3",
+              "eslint-plugin-storybook": "11.0.4",
               "@typescript-eslint/parser": "8.75.0",
               "typescript": "6.0.3",
               "@typescript-eslint/utils": "8.75.0"
@@ -547,7 +547,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.16.0",
-              "eslint-plugin-storybook": "11.0.3",
+              "eslint-plugin-storybook": "11.0.4",
               "@typescript-eslint/parser": "8.75.0",
               "typescript": "6.0.3",
               "@typescript-eslint/utils": "8.75.0"
@@ -842,7 +842,7 @@
     },
     {
       "name": "eslint-plugin-import-x",
-      "version": "4.19.0",
+      "version": "4.19.1",
       "declaredPeerRange": "^8.57.0 || ^9.0.0 || ^10.0.0",
       "weeklyDownloads": 5280102,
       "results": {
@@ -855,7 +855,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "eslint-plugin-import-x": "4.19.0"
+              "eslint-plugin-import-x": "4.19.1"
             }
           }
         },
@@ -868,7 +868,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.16.0",
-              "eslint-plugin-import-x": "4.19.0"
+              "eslint-plugin-import-x": "4.19.1"
             }
           }
         }
