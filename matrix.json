@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T03:28:31.217Z",
+  "generatedAt": "2026-12-14T03:30:26.190Z",
   "eslintVersions": {
     "v9": "9.39.5",
     "v10": "10.17.0"
@@ -388,7 +388,7 @@
             "deps": {
               "eslint": "9.39.5",
               "eslint-plugin-prettier": "5.5.7",
-              "prettier": "3.10.2"
+              "prettier": "3.10.3"
             }
           }
         },
@@ -402,7 +402,7 @@
             "deps": {
               "eslint": "10.17.0",
               "eslint-plugin-prettier": "5.5.7",
-              "prettier": "3.10.2"
+              "prettier": "3.10.3"
             }
           }
         }
@@ -626,7 +626,7 @@
     },
     {
       "name": "eslint-plugin-unicorn",
-      "version": "81.0.1",
+      "version": "81.0.2",
       "declaredPeerRange": ">=10.4",
       "weeklyDownloads": 5908364,
       "results": {
@@ -639,7 +639,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "eslint-plugin-unicorn": "81.0.1"
+              "eslint-plugin-unicorn": "81.0.2"
             }
           }
         },
@@ -652,7 +652,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "eslint-plugin-unicorn": "81.0.1"
+              "eslint-plugin-unicorn": "81.0.2"
             }
           }
         }
@@ -808,7 +808,7 @@
     },
     {
       "name": "eslint-plugin-jsdoc",
-      "version": "65.8.0",
+      "version": "65.8.2",
       "declaredPeerRange": "^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0",
       "weeklyDownloads": 5288500,
       "results": {
@@ -821,7 +821,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "eslint-plugin-jsdoc": "65.8.0"
+              "eslint-plugin-jsdoc": "65.8.2"
             }
           }
         },
@@ -834,7 +834,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "eslint-plugin-jsdoc": "65.8.0"
+              "eslint-plugin-jsdoc": "65.8.2"
             }
           }
         }
@@ -2258,7 +2258,7 @@
     },
     {
       "name": "@html-eslint/eslint-plugin",
-      "version": "0.69.0",
+      "version": "0.70.0",
       "declaredPeerRange": ">=8.0.0 || ^10.0.0-0",
       "weeklyDownloads": 251828,
       "results": {
@@ -2271,7 +2271,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "@html-eslint/eslint-plugin": "0.69.0"
+              "@html-eslint/eslint-plugin": "0.70.0"
             }
           }
         },
@@ -2284,7 +2284,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "@html-eslint/eslint-plugin": "0.69.0"
+              "@html-eslint/eslint-plugin": "0.70.0"
             }
           }
         }
