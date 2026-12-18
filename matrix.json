@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T03:20:37.149Z",
+  "generatedAt": "2026-12-18T03:22:07.914Z",
   "eslintVersions": {
     "v9": "9.39.5",
     "v10": "10.17.0"
@@ -61,7 +61,7 @@
           "crashingRules": [],
           "totalRules": 29,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -74,7 +74,7 @@
           "crashingRules": [],
           "totalRules": 29,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -95,7 +95,7 @@
           "crashingRules": [],
           "totalRules": 101,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -262,7 +262,7 @@
           ],
           "totalRules": 101,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -293,7 +293,7 @@
           "crashingRules": [],
           "totalRules": 46,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -319,7 +319,7 @@
           ],
           "totalRules": 46,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -383,7 +383,7 @@
           "crashingRules": [],
           "totalRules": 1,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -397,7 +397,7 @@
           "crashingRules": [],
           "totalRules": 1,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -419,7 +419,7 @@
           "crashingRules": [],
           "totalRules": 1,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -432,7 +432,7 @@
           "crashingRules": [],
           "totalRules": 1,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -444,7 +444,7 @@
     },
     {
       "name": "@next/eslint-plugin-next",
-      "version": "16.5.2",
+      "version": "16.5.3",
       "declaredPeerRange": null,
       "weeklyDownloads": 29073121,
       "results": {
@@ -453,11 +453,11 @@
           "crashingRules": [],
           "totalRules": 22,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "@next/eslint-plugin-next": "16.5.2"
+              "@next/eslint-plugin-next": "16.5.3"
             }
           }
         },
@@ -466,11 +466,11 @@
           "crashingRules": [],
           "totalRules": 22,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "@next/eslint-plugin-next": "16.5.2"
+              "@next/eslint-plugin-next": "16.5.3"
             }
           }
         }
@@ -478,7 +478,7 @@
     },
     {
       "name": "eslint-plugin-jest",
-      "version": "29.18.1",
+      "version": "29.18.2",
       "declaredPeerRange": "^8.57.0 || ^9.0.0 || ^10.0.0",
       "weeklyDownloads": 12463399,
       "results": {
@@ -491,7 +491,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "eslint-plugin-jest": "29.18.1",
+              "eslint-plugin-jest": "29.18.2",
               "jest": "30.5.2"
             }
           }
@@ -505,7 +505,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "eslint-plugin-jest": "29.18.1",
+              "eslint-plugin-jest": "29.18.2",
               "jest": "30.5.2"
             }
           }
@@ -525,7 +525,7 @@
           "parserRequested": true,
           "parserLoaded": true,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -543,7 +543,7 @@
           "parserRequested": true,
           "parserLoaded": true,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -567,7 +567,7 @@
           "crashingRules": [],
           "totalRules": 29,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -580,7 +580,7 @@
           "crashingRules": [],
           "totalRules": 29,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -601,7 +601,7 @@
           "crashingRules": [],
           "totalRules": 31,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -614,7 +614,7 @@
           "crashingRules": [],
           "totalRules": 31,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -669,7 +669,7 @@
           "crashingRules": [],
           "totalRules": 373,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -682,7 +682,7 @@
           "crashingRules": [],
           "totalRules": 373,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -703,7 +703,7 @@
           "crashingRules": [],
           "totalRules": 17,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -716,7 +716,7 @@
           "crashingRules": [],
           "totalRules": 17,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -741,7 +741,7 @@
           "parseErrors": 2,
           "lintedFiles": 6,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -760,7 +760,7 @@
           "parseErrors": 2,
           "lintedFiles": 6,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -808,7 +808,7 @@
     },
     {
       "name": "eslint-plugin-jsdoc",
-      "version": "65.8.5",
+      "version": "65.8.6",
       "declaredPeerRange": "^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0",
       "weeklyDownloads": 5288500,
       "results": {
@@ -817,11 +817,11 @@
           "crashingRules": [],
           "totalRules": 78,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "eslint-plugin-jsdoc": "65.8.5"
+              "eslint-plugin-jsdoc": "65.8.6"
             }
           }
         },
@@ -830,11 +830,11 @@
           "crashingRules": [],
           "totalRules": 78,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "eslint-plugin-jsdoc": "65.8.5"
+              "eslint-plugin-jsdoc": "65.8.6"
             }
           }
         }
@@ -851,7 +851,7 @@
           "crashingRules": [],
           "totalRules": 52,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -864,7 +864,7 @@
           "crashingRules": [],
           "totalRules": 52,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -885,7 +885,7 @@
           "crashingRules": [],
           "totalRules": 2,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -898,7 +898,7 @@
           "crashingRules": [],
           "totalRules": 2,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -953,7 +953,7 @@
           "crashingRules": [],
           "totalRules": 15,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -966,7 +966,7 @@
           "crashingRules": [],
           "totalRules": 15,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -987,7 +987,7 @@
           "crashingRules": [],
           "totalRules": 296,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1000,7 +1000,7 @@
           "crashingRules": [],
           "totalRules": 296,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1021,7 +1021,7 @@
           "crashingRules": [],
           "totalRules": 15,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1034,7 +1034,7 @@
           "crashingRules": [],
           "totalRules": 15,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1138,7 +1138,7 @@
           ],
           "totalRules": 27,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1232,7 +1232,7 @@
           ],
           "totalRules": 27,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1262,7 +1262,7 @@
           "crashingRules": [],
           "totalRules": 9,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1308,7 +1308,7 @@
           ],
           "totalRules": 9,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1340,7 +1340,7 @@
           "parserRequested": true,
           "parserLoaded": true,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1358,7 +1358,7 @@
           "parserRequested": true,
           "parserLoaded": true,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1373,7 +1373,7 @@
     },
     {
       "name": "@tanstack/eslint-plugin-query",
-      "version": "5.108.7",
+      "version": "5.108.8",
       "declaredPeerRange": "^8.57.0 || ^9.0.0 || ^10.0.0",
       "weeklyDownloads": 2571766,
       "results": {
@@ -1386,7 +1386,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "@tanstack/eslint-plugin-query": "5.108.7"
+              "@tanstack/eslint-plugin-query": "5.108.8"
             }
           }
         },
@@ -1399,7 +1399,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "@tanstack/eslint-plugin-query": "5.108.7"
+              "@tanstack/eslint-plugin-query": "5.108.8"
             }
           }
         }
@@ -1416,7 +1416,7 @@
           "crashingRules": [],
           "totalRules": 24,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1429,7 +1429,7 @@
           "crashingRules": [],
           "totalRules": 24,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1441,7 +1441,7 @@
     },
     {
       "name": "eslint-plugin-turbo",
-      "version": "2.11.16",
+      "version": "2.11.17",
       "declaredPeerRange": ">6.6.0",
       "weeklyDownloads": 2206157,
       "results": {
@@ -1450,11 +1450,11 @@
           "crashingRules": [],
           "totalRules": 1,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "eslint-plugin-turbo": "2.11.16"
+              "eslint-plugin-turbo": "2.11.17"
             }
           }
         },
@@ -1463,11 +1463,11 @@
           "crashingRules": [],
           "totalRules": 1,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "eslint-plugin-turbo": "2.11.16"
+              "eslint-plugin-turbo": "2.11.17"
             }
           }
         }
@@ -1484,7 +1484,7 @@
           "crashingRules": [],
           "totalRules": 1,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1497,7 +1497,7 @@
           "crashingRules": [],
           "totalRules": 1,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1552,7 +1552,7 @@
           "crashingRules": [],
           "totalRules": 82,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1565,7 +1565,7 @@
           "crashingRules": [],
           "totalRules": 82,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1577,7 +1577,7 @@
     },
     {
       "name": "eslint-plugin-jest-dom",
-      "version": "5.12.2",
+      "version": "5.12.3",
       "declaredPeerRange": "^6.8.0 || ^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0",
       "weeklyDownloads": 1537691,
       "results": {
@@ -1586,11 +1586,11 @@
           "crashingRules": [],
           "totalRules": 13,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "eslint-plugin-jest-dom": "5.12.2"
+              "eslint-plugin-jest-dom": "5.12.3"
             }
           }
         },
@@ -1599,11 +1599,11 @@
           "crashingRules": [],
           "totalRules": 13,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "eslint-plugin-jest-dom": "5.12.2"
+              "eslint-plugin-jest-dom": "5.12.3"
             }
           }
         }
@@ -1622,7 +1622,7 @@
           "parserRequested": true,
           "parserLoaded": true,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1640,7 +1640,7 @@
           "parserRequested": true,
           "parserLoaded": true,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1719,7 +1719,7 @@
           ],
           "totalRules": 9,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1753,7 +1753,7 @@
           ],
           "totalRules": 9,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1774,7 +1774,7 @@
           "crashingRules": [],
           "totalRules": 10,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1787,7 +1787,7 @@
           "crashingRules": [],
           "totalRules": 10,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1812,7 +1812,7 @@
           "parseErrors": 6,
           "lintedFiles": 7,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1831,7 +1831,7 @@
           "parseErrors": 6,
           "lintedFiles": 7,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1888,7 +1888,7 @@
           "crashingRules": [],
           "totalRules": 42,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1901,7 +1901,7 @@
           "crashingRules": [],
           "totalRules": 42,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1922,7 +1922,7 @@
           "crashingRules": [],
           "totalRules": 1,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1935,7 +1935,7 @@
           "crashingRules": [],
           "totalRules": 1,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -1956,7 +1956,7 @@
           "crashingRules": [],
           "totalRules": 1,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -1969,7 +1969,7 @@
           "crashingRules": [],
           "totalRules": 1,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -2024,7 +2024,7 @@
           "crashingRules": [],
           "totalRules": 42,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -2042,7 +2042,7 @@
           ],
           "totalRules": 42,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -2072,7 +2072,7 @@
           "crashingRules": [],
           "totalRules": 44,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -2086,7 +2086,7 @@
           "totalRules": 0,
           "detail": "Class extends value undefined is not a constructor or null",
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -2116,7 +2116,7 @@
           "parserRequested": true,
           "parserLoaded": true,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -2134,7 +2134,7 @@
           "detail": "Class extends value undefined is not a constructor or null",
           "parserRequested": true,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -2199,7 +2199,7 @@
           "crashingRules": [],
           "totalRules": 22,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -2212,7 +2212,7 @@
           "crashingRules": [],
           "totalRules": 22,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -2233,7 +2233,7 @@
           "crashingRules": [],
           "totalRules": 38,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -2246,7 +2246,7 @@
           "crashingRules": [],
           "totalRules": 38,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -2267,7 +2267,7 @@
           "crashingRules": [],
           "totalRules": 65,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -2280,7 +2280,7 @@
           "crashingRules": [],
           "totalRules": 65,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
@@ -2335,7 +2335,7 @@
           "crashingRules": [],
           "totalRules": 20,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
@@ -2349,7 +2349,7 @@
           "crashingRules": [],
           "totalRules": 20,
           "measuredWith": {
-            "node": "22.23.5",
+            "node": "22.24.0",
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
