@@ -32,6 +32,7 @@ const STATUS_LABEL = {
   'load-fail': 'load fail',
   'install-fail': 'install fail',
   'harness-misconfig': 'not measured',
+  'silent-drift': 'silent drift',
 };
 
 function formatDownloads(n) {
@@ -43,6 +44,7 @@ function formatDownloads(n) {
 
 const VERDICT_TEXT = {
   blocked: 'blocked',
+  'silent-drift': 'silent drift',
   rescuable: 'rescuable',
   'partial-rescue': 'partial rescue',
   force: 'safe to force',
@@ -54,6 +56,10 @@ const VERDICT_TEXT = {
 function cellDetail(result) {
   if (result.status === 'rule-crash') return `${result.crashingRules.length}/${result.totalRules} rules`;
   if (result.status === 'clean') return `${result.totalRules} rules ok`;
+  if (result.status === 'silent-drift') {
+    const drifted = result.silentDrift?.driftedRules.length ?? 0;
+    return `${drifted} ${drifted === 1 ? 'rule' : 'rules'} drifted`;
+  }
   if (result.status === 'harness-misconfig') {
     const excluded = result.harness?.rules.length ?? 0;
     return `${excluded} ${excluded === 1 ? 'rule' : 'rules'}, broken environment`;
@@ -187,7 +193,16 @@ function movedPanel(result) {
 
 function render(matrix, moved) {
   const { v9, v10 } = matrix.eslintVersions;
-  const counts = { blocked: 0, rescuable: 0, 'partial-rescue': 0, force: 0, clean: 0, 'harness-misconfig': 0, untested: 0 };
+  const counts = {
+    blocked: 0,
+    'silent-drift': 0,
+    rescuable: 0,
+    'partial-rescue': 0,
+    force: 0,
+    clean: 0,
+    'harness-misconfig': 0,
+    untested: 0,
+  };
   for (const row of matrix.plugins) counts[verdictFor(row, matrix.eslintVersions).verdict] += 1;
 
   const rows = matrix.plugins
@@ -242,11 +257,11 @@ tr.row:hover{background:#1c2230}
 .sub{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
 .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11.5px;font-weight:600;border:1px solid}
 .pill.clean{color:var(--ok);border-color:#23823a;background:#0f2a17}
-.pill.rule-crash{color:var(--bad);border-color:#8b2d28;background:#2b1210}
+.pill.rule-crash,.pill.silent-drift{color:var(--bad);border-color:#8b2d28;background:#2b1210}
 .pill.load-fail,.pill.install-fail{color:var(--warn);border-color:#8a6415;background:#2a2009}
 .pill.untested,.pill.harness-misconfig{color:var(--muted);border-color:var(--line)}
 .verdict{font-weight:600;font-size:13px}
-.verdict.blocked{color:var(--bad)}.verdict.rescuable,.verdict.partial-rescue{color:var(--accent)}.verdict.force{color:var(--warn)}.verdict.clean{color:var(--ok)}.verdict.untested,.verdict.harness-misconfig{color:var(--muted)}
+.verdict.blocked,.verdict.silent-drift{color:var(--bad)}.verdict.rescuable,.verdict.partial-rescue{color:var(--accent)}.verdict.force{color:var(--warn)}.verdict.clean{color:var(--ok)}.verdict.untested,.verdict.harness-misconfig{color:var(--muted)}
 .crashes{margin:0;padding:0 0 0 4px;list-style:none;display:grid;gap:6px}
 .crashes li{display:grid;grid-template-columns:230px 1fr;gap:12px;font-size:12.5px}
 .crashes code{color:var(--bad)}

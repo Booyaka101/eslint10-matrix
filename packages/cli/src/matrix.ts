@@ -9,7 +9,7 @@ const run = promisify(execFile);
 
 export const DEFAULT_MATRIX_URL = 'https://booyaka101.github.io/eslint10-matrix/matrix.json';
 
-export type Status = 'clean' | 'rule-crash' | 'load-fail' | 'install-fail' | 'harness-misconfig';
+export type Status = 'clean' | 'rule-crash' | 'load-fail' | 'install-fail' | 'harness-misconfig' | 'silent-drift';
 
 /** Why a measurement says more about our environment than about the plugin. */
 export type HarnessCause = 'missing-peer' | 'parser-unavailable' | 'ast-shape' | 'corpus-unparsed';
@@ -29,6 +29,61 @@ export interface HarnessReport {
   rules: HarnessRule[];
 }
 
+/** Offending source call site captured from an ESLint 10 crash stack trace. */
+export interface CrashCallSite {
+  /** Resolved source file path where the crash originated. */
+  file: string;
+  /** Package-relative `node_modules/...` path with POSIX separators, when inside a package. */
+  packagePath?: string;
+  /** 1-based line number in the offending file. */
+  line: number;
+  /** 1-based column number in the offending file. */
+  column: number;
+  /** Stack frame function name, when present. */
+  functionName?: string;
+  /** Detected removed ESLint API identifier, e.g. `context.getFilename`. */
+  removedApi?: string;
+  /** Trimmed offending source line read from disk at `line`. */
+  sourceLine?: string;
+}
+
+/** Canonical non-fatal lint diagnostic emitted by a rule. */
+export interface RuleMessage {
+  /** Lint target file path relative to the scan root (POSIX slashes). */
+  file: string;
+  line: number;
+  column: number;
+  severity: number;
+  message: string;
+  messageId?: string;
+}
+
+/** Deterministic per-rule output summary used by the differential parity oracle. */
+export interface RuleOutputRecord {
+  count: number;
+  digest: string;
+  messages: RuleMessage[];
+}
+
+/** Rule-level divergence detected when ESLint 10 or a rescue changes output without throwing. */
+export interface RuleDrift {
+  rule: string;
+  baselineCount: number;
+  targetCount: number;
+  baselineDigest: string;
+  targetDigest: string;
+  missing: RuleMessage[];
+  unexpected: RuleMessage[];
+}
+
+/** Differential parity oracle finding flagging silent rule output divergence. */
+export interface SilentDriftReport {
+  code: 'SILENT_DRIFT';
+  baselineVersion: string;
+  targetVersion: string;
+  driftedRules: RuleDrift[];
+}
+
 export interface CrashingRule {
   rule: string;
   message: string;
@@ -38,6 +93,8 @@ export interface CrashingRule {
   fileCount?: number;
   /** Set when the count above is a floor: attribution stopped at the evidence cap. */
   fileCountCapped?: boolean;
+  /** Offending stack frame and removed-API call site captured by the probe. */
+  callSite?: CrashCallSite;
 }
 
 /**
@@ -75,13 +132,37 @@ export interface PluginRunResult {
   harness?: HarnessReport;
   /** The resolved environment this run happened in. Absent when nothing installed. */
   measuredWith?: MeasuredEnv;
+  /** Rules skipped due to config prerequisites (option schema or typed-linting requirements). */
+  configInvalidRules?: string[];
+  /** Per-rule non-fatal output records captured for differential parity checking. */
+  ruleOutputs?: Record<string, RuleOutputRecord>;
+  /** Present when non-crashing rule outputs diverged silently from the ESLint 9 baseline. */
+  silentDrift?: SilentDriftReport;
 }
 
 export type FixupFunction = 'fixupPluginRules' | 'fixupConfigRules';
 
 export type RescueVerdict = 'rescuable' | 'partial-rescue' | 'blocked';
 
-/** Outcome of re-running a blocked plugin wrapped by @eslint/compat. */
+export type RescueArtifactKind = 'patch-package' | 'shim';
+
+/**
+ * Verified patch-package diff or targeted shim wrapper. Every emitted artifact
+ * has passed closed-loop verification against the ESLint 9 baseline with zero
+ * crashes and zero SILENT_DRIFT.
+ */
+export interface VerifiedRescueArtifact {
+  kind: RescueArtifactKind;
+  filename: string;
+  content: string;
+  apis: string[];
+  targetFiles: string[];
+  verified: true;
+  baselineEslintVersion: string;
+  parityChecked: true;
+}
+
+/** Outcome of re-running a blocked plugin wrapped by @eslint/compat or a verified rescue. */
 export interface RescueResult {
   eslintVersion: string;
   compatVersion: string;
@@ -95,6 +176,12 @@ export interface RescueResult {
   residualRules?: CrashingRule[];
   preexistingRulesAfter?: number;
   detail?: string;
+  /** Present when a rescue attempt triggered SILENT_DRIFT relative to the ESLint 9 baseline. */
+  silentDrift?: SilentDriftReport;
+  /** Emitted only after closed-loop verification against the ESLint 9 baseline succeeds. */
+  artifact?: VerifiedRescueArtifact;
+  /** Explains why a synthesized rescue candidate was rejected during closed-loop verification. */
+  verificationRejectedReason?: string;
 }
 
 export interface PluginRow {

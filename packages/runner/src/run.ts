@@ -121,9 +121,13 @@ async function main(): Promise<void> {
     });
     results[eslintVersions.v9] = partitioned.onNine!;
     results[eslintVersions.v10] = partitioned.onTen;
-    const rescue = await rescuePass(results, eslintVersions, () => corpusPlan(spec, eslintVersions.v10), {
-      keepTemp: opts.keepTemp,
-    });
+    const rescue = await rescuePass(
+      results,
+      eslintVersions,
+      () => corpusPlan(spec, eslintVersions.v10),
+      { keepTemp: opts.keepTemp },
+      { pluginName: spec.name, pluginVersion: facts.version }
+    );
     done += 1;
     const v10 = results[eslintVersions.v10]!;
     console.log(

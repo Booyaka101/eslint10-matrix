@@ -4,7 +4,10 @@ import { displayPath } from './display-path.js';
 import { partitionHarness } from './harness.js';
 import { hasNodeModules, readLockfile, resolveInstalled, type InstalledPackage, type Lockfile } from './installed.js';
 import type { CrashingRule, Matrix, PluginRow, PluginRunResult } from './matrix.js';
+import { applySilentDrift, describeSilentDrift, detectSilentDrift, SILENT_DRIFT } from './parity.js';
 import { mapWithConcurrency, probe, pruneEnvs, rescuePass, type ProbeOptions, type ProbePlan } from './probe-run.js';
+
+export { applySilentDrift, describeSilentDrift, detectSilentDrift, SILENT_DRIFT };
 import { regressionOnTen } from './report.js';
 import {
   findConfigFile,
@@ -253,6 +256,7 @@ export async function scan(options: ScanOptions): Promise<ScanResult> {
       cwd: projectDir,
       files: collected.files,
       recordFiles: true,
+      recordRuleOutputs: true,
     });
 
     options.onLog?.(`${name}@${installed.version}: measuring on eslint ${baseline} and ${target}`);
@@ -270,7 +274,10 @@ export async function scan(options: ScanOptions): Promise<ScanResult> {
     // reads as BLOCKED and never spends an install being rescued.
     const partitioned = partitionHarness(onNine, onTen, { plugin: name, recordFiles: true });
     onNine = partitioned.onNine!;
-    onTen = partitioned.onTen;
+    onTen = applySilentDrift(onNine, partitioned.onTen, {
+      baselineVersion: baseline,
+      targetVersion: target,
+    });
 
     const row: PluginRow = {
       name,
@@ -279,7 +286,13 @@ export async function scan(options: ScanOptions): Promise<ScanResult> {
       weeklyDownloads: 0,
       results: { [baseline]: onNine, [target]: onTen },
     };
-    const rescue = await rescuePass(row.results, { v9: baseline, v10: target }, () => planFor(target), probeOptions);
+    const rescue = await rescuePass(
+      row.results,
+      { v9: baseline, v10: target },
+      () => planFor(target),
+      probeOptions,
+      { pluginName: name, pluginVersion: installed.version }
+    );
     if (rescue) row.rescue = rescue;
     return { row, localNotes };
   });

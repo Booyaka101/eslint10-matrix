@@ -1,4 +1,5 @@
 export type {
+  CrashCallSite,
   CrashingRule,
   FixupFunction,
   HarnessCause,
@@ -9,9 +10,15 @@ export type {
   MeasuredEnv,
   PluginRow,
   PluginRunResult,
+  RescueArtifactKind,
   RescueResult,
   RescueVerdict,
+  RuleDrift,
+  RuleMessage,
+  RuleOutputRecord,
+  SilentDriftReport,
   Status,
+  VerifiedRescueArtifact,
 } from '../../cli/dist/matrix.js';
 export type { ProbeResult } from '../../cli/dist/classify.js';
 
