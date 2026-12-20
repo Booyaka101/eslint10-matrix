@@ -24,6 +24,8 @@ describe('probe + classify against real ESLint', () => {
       'parser-supplied',
       'exotic-one',
       'exotic-several',
+      'stack-capture',
+      'outputs-capture',
     ];
     for (const dir of cases) {
       await rm(`${SANDBOX}/${dir}`, { recursive: true, force: true });
@@ -130,6 +132,42 @@ describe('probe + classify against real ESLint', () => {
     expect(result.status).toBe('load-fail');
     expect(result.detail).toMatch(/removed-in-10/);
     expect(result.crashingRules).toEqual([]);
+  });
+
+  it('captures offending stack frame, line, source snippet, and removed API on ESLint 10 crashes', async () => {
+    const { probe, stderr } = await probeFixturePlugin('stack-capture', 'removed-api-plugin.mjs', 'rescuable');
+    const result = classify(probe, stderr);
+    expect(result.status).toBe('rule-crash');
+
+    const byRule = new Map(result.crashingRules.map((r) => [r.rule, r]));
+    const filenameCrash = byRule.get('uses-filename');
+    expect(filenameCrash?.callSite).toBeDefined();
+    expect(filenameCrash!.callSite!.file).toContain('removed-api-plugin.mjs');
+    expect(filenameCrash!.callSite!.line).toBe(11);
+    expect(filenameCrash!.callSite!.removedApi).toBe('context.getFilename');
+    expect(filenameCrash!.callSite!.sourceLine).toContain('context.getFilename()');
+
+    const physicalCrash = byRule.get('uses-physical-filename');
+    expect(physicalCrash?.callSite).toBeDefined();
+    expect(physicalCrash!.callSite!.line).toBe(24);
+    expect(physicalCrash!.callSite!.removedApi).toBe('context.getPhysicalFilename');
+  });
+
+  it('records deterministic per-rule output digests and samples when recordRuleOutputs is enabled', async () => {
+    const { probe, stderr } = await probeFixturePlugin('outputs-capture', 'reporting-plugin.mjs', 'fixture', {
+      recordRuleOutputs: true,
+    });
+    const result = classify(probe, stderr);
+    expect(result.status).toBe('clean');
+    expect(result.ruleOutputs).toBeDefined();
+    expect(result.ruleOutputs!['no-identifiers-at-all']!.count).toBeGreaterThan(50);
+    expect(result.ruleOutputs!['no-identifiers-at-all']!.digest).toMatch(/^[a-f0-9]{64}$/);
+    expect(result.ruleOutputs!['no-identifiers-at-all']!.messages.length).toBeLessThanOrEqual(50);
+    expect(result.ruleOutputs!['no-literals-at-all']!.count).toBeGreaterThan(0);
+    for (const msg of result.ruleOutputs!['no-literals-at-all']!.messages) {
+      expect(msg.file).not.toContain('\\');
+      expect(msg.line).toBeGreaterThan(0);
+    }
   });
 });
 

@@ -1,4 +1,4 @@
-import type { CrashingRule, FixupFunction, PluginRunResult } from './matrix.js';
+import type { CrashCallSite, CrashingRule, FixupFunction, PluginRunResult, RuleOutputRecord } from './matrix.js';
 
 /** Raw shape written by probe/probe.mjs. */
 export interface ProbeResult {
@@ -7,6 +7,7 @@ export interface ProbeResult {
     | 'load'
     | 'eslint-load'
     | 'compat-load'
+    | 'shim-load'
     | 'collect'
     | 'instantiate'
     | 'lint'
@@ -23,7 +24,8 @@ export interface ProbeResult {
   parserLoaded?: boolean;
   fixupFunction?: FixupFunction;
   fixupConfigKey?: string;
-  error?: { message: string; stack: string } | null;
+  ruleOutputs?: Record<string, RuleOutputRecord>;
+  error?: { message: string; stack: string; callSite?: CrashCallSite } | null;
 }
 
 /** `Error while loading rule 'react/display-name': ...` */
@@ -115,13 +117,23 @@ function classifyStatus(probe: ProbeResult | null, childStderr: string): PluginR
     return loadFail(`@eslint/compat failed to load: ${probe.error?.message ?? 'unknown'}`, probe.totalRules);
   }
 
+  if (probe.phase === 'shim-load') {
+    return loadFail(`targeted shim failed to load: ${probe.error?.message ?? 'unknown'}`, probe.totalRules);
+  }
+
   if (probe.phase === 'instantiate' || probe.phase === 'collect') {
     const message = probe.error?.message ?? '';
     const ruleId = ruleIdFromError(message, probe.error?.stack ?? '');
     if (ruleId) {
       return {
         status: 'rule-crash',
-        crashingRules: [{ rule: stripNamespace(ruleId), message: truncate(message, 300) }],
+        crashingRules: [
+          {
+            rule: stripNamespace(ruleId),
+            message: truncate(message, 300),
+            ...(probe.error?.callSite ? { callSite: probe.error.callSite } : {}),
+          },
+        ],
         totalRules: probe.totalRules,
       };
     }
@@ -138,17 +150,24 @@ function classifyStatus(probe: ProbeResult | null, childStderr: string): PluginR
     ...(entry.file ? { file: entry.file } : {}),
     ...(entry.fileCount && entry.fileCount > 1 ? { fileCount: entry.fileCount } : {}),
     ...(entry.fileCountCapped ? { fileCountCapped: true } : {}),
+    ...(entry.callSite ? { callSite: entry.callSite } : {}),
   }));
 
   const fixup = probe.fixupFunction
     ? { fixupFunction: probe.fixupFunction, ...(probe.fixupConfigKey ? { fixupConfigKey: probe.fixupConfigKey } : {}) }
     : {};
+  const invalidRules = (probe.configInvalidRules ?? []).map((entry) => stripNamespace(entry.rule));
+  const extras = {
+    ...fixup,
+    ...(invalidRules.length > 0 ? { configInvalidRules: invalidRules } : {}),
+    ...(probe.ruleOutputs !== undefined ? { ruleOutputs: probe.ruleOutputs } : {}),
+  };
 
   if (crashingRules.length > 0) {
-    return { status: 'rule-crash', crashingRules, totalRules: probe.totalRules, ...fixup };
+    return { status: 'rule-crash', crashingRules, totalRules: probe.totalRules, ...extras };
   }
 
-  return { status: 'clean', crashingRules: [], totalRules: probe.totalRules, ...fixup };
+  return { status: 'clean', crashingRules: [], totalRules: probe.totalRules, ...extras };
 }
 
 function firstMeaningfulLine(text: string): string {

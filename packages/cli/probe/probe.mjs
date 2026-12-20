@@ -12,11 +12,13 @@
  * plugins resolve their own toolchain relative to the working directory and
  * hang in a worker thread when it is somewhere else.
  */
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
-import { dirname, extname, isAbsolute, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const HERE = dirname(fileURLToPath(import.meta.url));
+const SELF_FILE = fileURLToPath(import.meta.url);
+const HERE = dirname(SELF_FILE);
 const INPUT = join(HERE, 'probe-input.json');
 const OUTPUT = join(HERE, 'probe-result.json');
 
@@ -32,6 +34,188 @@ const JS_EXTENSIONS = ['.js', '.jsx', '.mjs', '.cjs'];
 
 /** Enough evidence to say how widely a rule breaks without linting every file against it. */
 const EVIDENCE_CAP = 25;
+
+/** Bounded sample of messages kept per rule; the digest still hashes every message. */
+const OUTPUT_SAMPLE_CAP = 50;
+
+/**
+ * Removed ESLint 10 rule-context and SourceCode methods that a stack frame can
+ * pinpoint for targeted shim or patch-package synthesis.
+ */
+const REMOVED_API_NAMES = new Set([
+  'getFilename',
+  'getPhysicalFilename',
+  'getCwd',
+  'getSourceCode',
+  'getScope',
+  'getAncestors',
+  'getDeclaredVariables',
+  'markVariableAsUsed',
+  'getTokenOrCommentBefore',
+  'getTokenOrCommentAfter',
+  'isSpaceBetweenTokens',
+  'getJSDocComment',
+]);
+
+const NOT_A_FUNCTION_CALL = /\b([A-Za-z_$][\w$.]*)\.([A-Za-z_$][\w$]*)\s+is not a function/;
+const LEGACY_ESLINT_CALL = /\beslint\.LegacyESLint\s+is not a constructor/i;
+
+function normalizeSlashes(filePath) {
+  return String(filePath ?? '').replace(/\\/g, '/');
+}
+
+function parseStackFrame(line) {
+  const trimmed = String(line ?? '').trim();
+  if (!trimmed.startsWith('at ')) return null;
+  const body = trimmed.slice(3);
+  let functionName;
+  let location = body;
+  const open = body.lastIndexOf(' (');
+  if (open !== -1 && body.endsWith(')')) {
+    functionName = body.slice(0, open).trim();
+    location = body.slice(open + 2, -1);
+  }
+  const match = /^(.+):(\d+):(\d+)$/.exec(location);
+  if (!match) return null;
+  let file = match[1];
+  const lineNumber = Number(match[2]);
+  const column = Number(match[3]);
+  if (!Number.isInteger(lineNumber) || !Number.isInteger(column) || lineNumber <= 0) return null;
+  if (file.startsWith('file://')) {
+    try {
+      file = fileURLToPath(file);
+    } catch {
+      return null;
+    }
+  }
+  return { file, line: lineNumber, column, ...(functionName ? { functionName } : {}) };
+}
+
+function isInternalFrame(file) {
+  const norm = normalizeSlashes(file);
+  const selfNorm = normalizeSlashes(SELF_FILE);
+  if (!norm || norm === selfNorm || norm.startsWith('node:') || norm.startsWith('internal/')) return true;
+  if (norm.includes('<anonymous>')) return true;
+  if (/\/node_modules\/(?:eslint|eslint9|@eslint\/compat)\//.test(norm)) return true;
+  return norm.endsWith('/probe.mjs');
+}
+
+function extractPackagePath(file) {
+  const norm = normalizeSlashes(file);
+  const idx = norm.lastIndexOf('/node_modules/');
+  return idx === -1 ? undefined : norm.slice(idx + 1);
+}
+
+function detectRemovedApi(message, sourceLine = '') {
+  const msg = String(message ?? '');
+  if (LEGACY_ESLINT_CALL.test(msg)) return 'eslint.LegacyESLint';
+  const callMatch = NOT_A_FUNCTION_CALL.exec(msg);
+  if (callMatch) {
+    const [, receiver, method] = callMatch;
+    return `${receiver}.${method}`;
+  }
+  for (const name of REMOVED_API_NAMES) {
+    if (msg.includes(name) || sourceLine.includes(`.${name}(`)) return name;
+  }
+  return undefined;
+}
+
+async function readSourceLine(filePath, lineNumber, cache) {
+  let lines = cache.get(filePath);
+  if (lines === undefined) {
+    try {
+      lines = (await readFile(filePath, 'utf8')).split(/\r?\n/);
+    } catch {
+      lines = null;
+    }
+    cache.set(filePath, lines);
+  }
+  if (!lines || lineNumber < 1 || lineNumber > lines.length) return undefined;
+  return lines[lineNumber - 1].trim().slice(0, 240);
+}
+
+async function extractCallSite(err, specifier, lineCache) {
+  const stack = err instanceof Error ? String(err.stack ?? '') : '';
+  const message = err instanceof Error ? String(err.message ?? '') : String(err ?? '');
+  if (!stack) return undefined;
+
+  const frames = [];
+  for (const rawLine of stack.split('\n')) {
+    const parsed = parseStackFrame(rawLine);
+    if (!parsed || isInternalFrame(parsed.file)) continue;
+    frames.push(parsed);
+  }
+  if (frames.length === 0) return undefined;
+
+  const pkgPrefix = !specifier.startsWith('file:') && !isAbsolute(specifier) ? `node_modules/${specifier}/` : null;
+  const chosen =
+    (pkgPrefix ? frames.find((f) => normalizeSlashes(f.file).includes(pkgPrefix)) : undefined) ?? frames[0];
+  const packagePath = extractPackagePath(chosen.file);
+  const sourceLine = await readSourceLine(chosen.file, chosen.line, lineCache);
+  const removedApi = detectRemovedApi(message, sourceLine);
+
+  return {
+    file: chosen.file,
+    ...(packagePath ? { packagePath } : {}),
+    line: chosen.line,
+    column: chosen.column,
+    ...(chosen.functionName ? { functionName: chosen.functionName } : {}),
+    ...(removedApi ? { removedApi } : {}),
+    ...(sourceLine ? { sourceLine } : {}),
+  };
+}
+
+function relativeLintFile(baseDir, filePath) {
+  const rel = isAbsolute(filePath) ? relative(baseDir, filePath) : filePath;
+  return normalizeSlashes(rel);
+}
+
+function compareRuleMessages(a, b) {
+  return (
+    a.file.localeCompare(b.file) ||
+    a.line - b.line ||
+    a.column - b.column ||
+    a.severity - b.severity ||
+    (a.messageId ?? '').localeCompare(b.messageId ?? '') ||
+    a.message.localeCompare(b.message)
+  );
+}
+
+function recordRuleMessage(outputsByRule, rule, file, msg) {
+  let list = outputsByRule.get(rule);
+  if (!list) {
+    list = [];
+    outputsByRule.set(rule, list);
+  }
+  list.push({
+    file,
+    line: Number(msg.line ?? 0),
+    column: Number(msg.column ?? 0),
+    severity: Number(msg.severity ?? 0),
+    message: String(msg.message ?? ''),
+    ...(msg.messageId ? { messageId: String(msg.messageId) } : {}),
+  });
+}
+
+function finalizeRuleOutputs(outputsByRule) {
+  const result = {};
+  for (const rule of [...outputsByRule.keys()].sort()) {
+    const sorted = [...outputsByRule.get(rule)].sort(compareRuleMessages);
+    if (sorted.length === 0) continue;
+    const hash = createHash('sha256');
+    for (const entry of sorted) {
+      hash.update(
+        `${entry.file}|${entry.line}|${entry.column}|${entry.severity}|${entry.messageId ?? ''}|${entry.message}\n`
+      );
+    }
+    result[rule] = {
+      count: sorted.length,
+      digest: hash.digest('hex'),
+      messages: sorted.slice(0, OUTPUT_SAMPLE_CAP),
+    };
+  }
+  return result;
+}
 
 /**
  * Per-rule attribution is rules times files, so a large repo and a plugin with
@@ -150,9 +334,12 @@ async function main() {
     cwd = process.cwd(),
     files = [],
     fixup = false,
+    shimModule = null,
     recordFiles = false,
+    recordRuleOutputs = false,
   } = input;
   const baseDir = resolve(cwd);
+  const lineCache = new Map();
 
   // --- load phase -----------------------------------------------------------
   let plugin;
@@ -172,7 +359,9 @@ async function main() {
       throw new Error('plugin module exports neither "rules" nor "configs"');
     }
   } catch (err) {
-    result.error = errorInfo(err);
+    const info = errorInfo(err);
+    const callSite = await extractCallSite(err, specifier, lineCache);
+    result.error = callSite ? { ...info, callSite } : info;
     await emit();
     return;
   }
@@ -188,12 +377,27 @@ async function main() {
   }
   const { ESLint, Linter } = eslintApi;
 
-  // --- fixup candidates (rescue pass only) ----------------------------------
+  // --- fixup / shim candidates (rescue pass only) ---------------------------
   // Both wrap paths are measured and the cleaner one is recorded. They differ
   // only when the config's plugin object carries rules the top-level `rules` map
   // does not, since fixupConfigRules applies the same fixupRule underneath.
   let candidates = [{ plugin }];
-  if (fixup) {
+  if (shimModule) {
+    try {
+      const shimUrl = shimModule.startsWith('file:') ? shimModule : pathToFileURL(resolve(shimModule)).href;
+      const shimMod = await import(shimUrl);
+      const wrapPlugin = shimMod.wrapPlugin ?? shimMod.default;
+      if (typeof wrapPlugin !== 'function') {
+        throw new Error('shim module must export wrapPlugin(plugin)');
+      }
+      candidates = [{ plugin: wrapPlugin(plugin) }];
+    } catch (err) {
+      result.phase = 'shim-load';
+      result.error = errorInfo(err);
+      await emit();
+      return;
+    }
+  } else if (fixup) {
     let compat;
     try {
       compat = await import('@eslint/compat');
@@ -231,7 +435,9 @@ async function main() {
     ruleNames = collectRuleNames(plugin);
     result.totalRules = ruleNames.length;
   } catch (err) {
-    result.error = errorInfo(err);
+    const info = errorInfo(err);
+    const callSite = await extractCallSite(err, specifier, lineCache);
+    result.error = callSite ? { ...info, callSite } : info;
     await emit();
     return;
   }
@@ -308,6 +514,7 @@ async function main() {
       lintedFiles: 0,
       totalMessages: 0,
       parseErrors: 0,
+      ...(recordRuleOutputs ? { ruleOutputs: {} } : {}),
     };
 
     let eslint;
@@ -319,22 +526,33 @@ async function main() {
         errorOnUnmatchedPattern: false,
       });
     } catch (err) {
-      outcome.fatal = errorInfo(err);
+      const info = errorInfo(err);
+      const callSite = await extractCallSite(err, specifier, lineCache);
+      outcome.fatal = callSite ? { ...info, callSite } : info;
       return outcome;
     }
 
     outcome.phase = 'lint';
     let fastPathClean;
+    const fastOutputs = recordRuleOutputs ? new Map() : null;
     try {
       const reports = await eslint.lintFiles(usableFiles);
       outcome.lintedFiles = reports.length;
       let fatalWithRule = 0;
       for (const report of reports) {
         outcome.totalMessages += report.messages.length;
+        const relFile = fastOutputs ? relativeLintFile(baseDir, report.filePath) : '';
         for (const message of report.messages) {
-          if (!message.fatal) continue;
-          if (message.ruleId) fatalWithRule += 1;
-          else outcome.parseErrors += 1;
+          if (message.fatal) {
+            if (message.ruleId) fatalWithRule += 1;
+            else outcome.parseErrors += 1;
+            continue;
+          }
+          if (fastOutputs && message.ruleId) {
+            const slash = message.ruleId.lastIndexOf('/');
+            const ruleName = slash === -1 ? message.ruleId : message.ruleId.slice(slash + 1);
+            recordRuleMessage(fastOutputs, ruleName, relFile, message);
+          }
         }
       }
       fastPathClean = fatalWithRule === 0;
@@ -343,6 +561,7 @@ async function main() {
     }
 
     if (fastPathClean) {
+      if (fastOutputs) outcome.ruleOutputs = finalizeRuleOutputs(fastOutputs);
       outcome.phase = 'done';
       return outcome;
     }
@@ -351,12 +570,18 @@ async function main() {
     const linter = new Linter({ cwd: baseDir });
     const crashed = new Map();
     const configInvalid = new Map();
+    const attrOutputs = recordRuleOutputs ? new Map() : null;
     let truncated = false;
 
-    const note = (id, message, file) => {
+    const note = (id, message, file, callSite) => {
+      if (attrOutputs) attrOutputs.delete(id);
       const seen = crashed.get(id);
-      if (seen) seen.files.push(file);
-      else crashed.set(id, { message, files: [file] });
+      if (seen) {
+        seen.files.push(file);
+        if (!seen.callSite && callSite) seen.callSite = callSite;
+      } else {
+        crashed.set(id, { message, files: [file], callSite });
+      }
     };
 
     for (const id of ruleNames) {
@@ -376,16 +601,28 @@ async function main() {
         try {
           const messages = linter.verify(code, single, file);
           const fatal = messages.find((m) => m.fatal && m.ruleId);
-          if (fatal) note(id, firstLine(fatal.message), file);
+          if (fatal) {
+            note(id, firstLine(fatal.message), file, undefined);
+          } else if (attrOutputs) {
+            const relFile = relativeLintFile(baseDir, file);
+            for (const msg of messages) {
+              if (!msg.fatal && msg.ruleId) recordRuleMessage(attrOutputs, id, relFile, msg);
+            }
+          }
         } catch (err) {
           const message = firstLine(err?.message ?? err);
-          if (CONFIG_ERROR.test(message)) configInvalid.set(id, message);
-          else note(id, message, file);
+          if (CONFIG_ERROR.test(message)) {
+            if (attrOutputs) attrOutputs.delete(id);
+            configInvalid.set(id, message);
+          } else {
+            const callSite = await extractCallSite(err, specifier, lineCache);
+            note(id, message, file, callSite);
+          }
         }
       }
     }
 
-    outcome.crashingRules = [...crashed].map(([rule, { message, files }]) => ({
+    outcome.crashingRules = [...crashed].map(([rule, { message, files, callSite }]) => ({
       rule,
       message,
       ...(recordFiles
@@ -395,8 +632,10 @@ async function main() {
             ...(files.length >= EVIDENCE_CAP ? { fileCountCapped: true } : {}),
           }
         : {}),
+      ...(callSite ? { callSite } : {}),
     }));
     outcome.configInvalidRules = [...configInvalid].map(([rule, message]) => ({ rule, message }));
+    if (attrOutputs) outcome.ruleOutputs = finalizeRuleOutputs(attrOutputs);
     if (truncated && crashed.size === 0) {
       outcome.fatal = {
         message: `the all-rules pass crashed, but naming the rule ran out of time after ${ATTRIBUTE_BUDGET_MS / 1000}s over ${ruleNames.length} rules and ${usableFiles.length} files`,
@@ -438,6 +677,7 @@ async function main() {
   }
   result.crashingRules = best.crashingRules;
   result.configInvalidRules = best.configInvalidRules;
+  if (recordRuleOutputs) result.ruleOutputs = best.ruleOutputs ?? {};
   result.ok = true;
   await emit();
 }

@@ -24,8 +24,8 @@ USAGE
 
 OPTIONS
   check and scan
-  --ci                exit 1 when any plugin is BLOCKED, RESCUABLE or
-                      PARTIAL-RESCUE (default: always exit 0)
+  --ci                exit 1 when any plugin is BLOCKED, SILENT_DRIFT,
+                      RESCUABLE or PARTIAL-RESCUE (default: always exit 0)
   --color             force ANSI colour when the output is not a terminal
   --json              print machine-readable JSON instead of the human report
   --no-cache          never read or write anything under ~/.cache/eslint10-matrix
@@ -187,6 +187,10 @@ async function readVersion(): Promise<string> {
   }
 }
 
+function blockingCount(report: Report): number {
+  return report.blocked.length + report.silentDrift.length + report.rescuable.length + report.partialRescue.length;
+}
+
 function jsonReport(report: Report, source: string, stale?: string, comparison?: DiffResult): string {
   return JSON.stringify(
     {
@@ -196,9 +200,10 @@ function jsonReport(report: Report, source: string, stale?: string, comparison?:
       ...(stale ? { matrixStaleReason: stale } : {}),
       projectDir: report.projectDir,
       configPath: report.configPath,
-      ready: report.blocked.length + report.rescuable.length + report.partialRescue.length === 0,
+      ready: blockingCount(report) === 0,
       counts: {
         blocked: report.blocked.length,
+        silentDrift: report.silentDrift.length,
         rescuable: report.rescuable.length,
         partialRescue: report.partialRescue.length,
         safeToForce: report.safeToForce.length,
@@ -208,6 +213,7 @@ function jsonReport(report: Report, source: string, stale?: string, comparison?:
         unknown: report.unknown.length,
       },
       blocked: report.blocked,
+      silentDrift: report.silentDrift,
       rescuable: report.rescuable,
       partialRescue: report.partialRescue,
       safeToForce: report.safeToForce,
@@ -315,8 +321,7 @@ The board measures none of these plugins, so there is nothing to compare.`);
     }
   }
 
-  const blocking = report.blocked.length + report.rescuable.length + report.partialRescue.length;
-  return opts.ci && blocking > 0 ? 1 : 0;
+  return opts.ci && blockingCount(report) > 0 ? 1 : 0;
 }
 
 async function commandDiff(opts: Options): Promise<number> {
@@ -404,8 +409,7 @@ async function commandCheck(opts: Options): Promise<number> {
 
   // Rescuable plugins still block a plain upgrade until the wrap is applied,
   // which also keeps --ci's exit code identical to when they were all BLOCKED.
-  const blocking = report.blocked.length + report.rescuable.length + report.partialRescue.length;
-  return opts.ci && blocking > 0 ? 1 : 0;
+  return opts.ci && blockingCount(report) > 0 ? 1 : 0;
 }
 
 export async function main(argv: string[]): Promise<number> {

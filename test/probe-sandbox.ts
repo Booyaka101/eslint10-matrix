@@ -32,6 +32,9 @@ function runNode(cwd: string, script: string): Promise<{ code: number | null; st
 export interface SandboxOptions {
   fixup?: boolean;
   recordFiles?: boolean;
+  recordRuleOutputs?: boolean;
+  /** Optional ESM shim source written into the scratch dir and applied to the plugin. */
+  shimSource?: string;
   /** Linked in as the case's own eslint. Defaults to whatever the workspace has. */
   eslintDir?: string;
   /** Where `files` are relative to. Defaults to the corpus copied into the case. */
@@ -75,6 +78,12 @@ export async function probeFixturePlugin(
   const specifier = await installPlugin(dir, plugin);
   if (!options.files) await cp(CORPUS_DIR, join(dir, 'fixtures'), { recursive: true });
 
+  let shimModule: string | null = null;
+  if (options.shimSource) {
+    shimModule = join(scratch, 'shim.mjs');
+    await writeFile(shimModule, options.shimSource, 'utf8');
+  }
+
   await writeFile(
     join(scratch, 'probe-input.json'),
     JSON.stringify({
@@ -85,7 +94,9 @@ export async function probeFixturePlugin(
       cwd: options.cwd ?? dir,
       files: options.files ?? (await corpusFiles()),
       recordFiles: options.recordFiles ?? false,
+      recordRuleOutputs: options.recordRuleOutputs ?? false,
       fixup: options.fixup ?? false,
+      ...(shimModule ? { shimModule } : {}),
     })
   );
 

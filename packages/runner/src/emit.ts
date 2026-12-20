@@ -2,9 +2,10 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { SCHEMA_VERSION, type Matrix, type PluginRow, type PluginRunResult } from './types.js';
 
-const STATUSES = new Set(['clean', 'rule-crash', 'load-fail', 'install-fail', 'harness-misconfig']);
+const STATUSES = new Set(['clean', 'rule-crash', 'load-fail', 'install-fail', 'harness-misconfig', 'silent-drift']);
 const RESCUE_VERDICTS = new Set(['rescuable', 'partial-rescue', 'blocked']);
 const HARNESS_CAUSES = new Set(['missing-peer', 'parser-unavailable', 'ast-shape', 'corpus-unparsed']);
+const RESCUE_ARTIFACT_KINDS = new Set(['patch-package', 'shim']);
 
 export function buildMatrix(
   eslintVersions: { v9: string; v10: string },
@@ -62,6 +63,42 @@ function measuredProblems(at: string, result: PluginRunResult | undefined): stri
   return problems;
 }
 
+function silentDriftProblems(at: string, drift: PluginRunResult['silentDrift']): string[] {
+  if (drift === undefined) return [];
+  const dat = `${at}.silentDrift`;
+  if (!drift || typeof drift !== 'object') return [`${dat} must be an object when present`];
+  const problems: string[] = [];
+  if (drift.code !== 'SILENT_DRIFT') problems.push(`${dat}.code must be SILENT_DRIFT`);
+  if (typeof drift.baselineVersion !== 'string') problems.push(`${dat}.baselineVersion must be a string`);
+  if (typeof drift.targetVersion !== 'string') problems.push(`${dat}.targetVersion must be a string`);
+  if (!Array.isArray(drift.driftedRules) || drift.driftedRules.length === 0) {
+    problems.push(`${dat}.driftedRules must be a non-empty array`);
+  }
+  return problems;
+}
+
+function artifactProblems(at: string, artifact: NonNullable<PluginRow['rescue']>['artifact']): string[] {
+  if (artifact === undefined) return [];
+  const aat = `${at}.artifact`;
+  if (!artifact || typeof artifact !== 'object') return [`${aat} must be an object when present`];
+  const problems: string[] = [];
+  if (!RESCUE_ARTIFACT_KINDS.has(artifact.kind)) problems.push(`${aat}.kind invalid: ${artifact.kind}`);
+  if (typeof artifact.filename !== 'string' || artifact.filename.length === 0) {
+    problems.push(`${aat}.filename must be a non-empty string`);
+  }
+  if (typeof artifact.content !== 'string' || artifact.content.length === 0) {
+    problems.push(`${aat}.content must be a non-empty string`);
+  }
+  if (artifact.verified !== true) problems.push(`${aat}.verified must be true (unverified artifacts cannot be emitted)`);
+  if (artifact.parityChecked !== true) {
+    problems.push(`${aat}.parityChecked must be true (baseline parity verification is required)`);
+  }
+  if (typeof artifact.baselineEslintVersion !== 'string') {
+    problems.push(`${aat}.baselineEslintVersion must be a string`);
+  }
+  return problems;
+}
+
 /** Returns a list of human-readable problems; empty means the document is valid. */
 export function validateMatrix(value: unknown): string[] {
   const problems: string[] = [];
@@ -108,6 +145,10 @@ export function validateMatrix(value: unknown): string[] {
         }
       }
       if (typeof result?.totalRules !== 'number') problems.push(`${rat}.totalRules must be a number`);
+      if (result?.status === 'silent-drift' && !result.silentDrift) {
+        problems.push(`${rat}.status is silent-drift with no silentDrift report to explain it`);
+      }
+      problems.push(...silentDriftProblems(rat, result?.silentDrift));
       problems.push(...harnessProblems(rat, result));
       problems.push(...measuredProblems(rat, result));
     }
@@ -146,6 +187,8 @@ export function validateMatrix(value: unknown): string[] {
           }
         }
       }
+      problems.push(...silentDriftProblems(rat, row.rescue.silentDrift));
+      problems.push(...artifactProblems(rat, row.rescue.artifact));
     }
   }
   return problems;

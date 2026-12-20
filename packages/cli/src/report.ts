@@ -3,6 +3,7 @@ import { displayPath } from './display-path.js';
 import type { MeasuredDrift } from './env-drift.js';
 import type { HarnessRule, Matrix, MeasuredEnv, PluginRow, PluginRunResult, RescueResult } from './matrix.js';
 import { rowFor } from './matrix.js';
+import { describeSilentDrift, SILENT_DRIFT } from './parity.js';
 import { satisfies } from './semver-lite.js';
 import type { SharedConfigSource } from './resolve-config.js';
 import { pluginNamespace, rescueSnippet, sharedConfigSnippet } from './snippet.js';
@@ -10,6 +11,7 @@ import { wrapList } from './wrap.js';
 
 export type Bucket =
   | 'blocked'
+  | 'silent-drift'
   | 'rescuable'
   | 'partial-rescue'
   | 'safe-to-force'
@@ -43,6 +45,7 @@ export interface Report {
   projectDir: string;
   configPath: string;
   blocked: Entry[];
+  silentDrift: Entry[];
   rescuable: Entry[];
   partialRescue: Entry[];
   safeToForce: Entry[];
@@ -88,10 +91,10 @@ function describeFailure(rules: string[], result: PluginRunResult, eslintV10: st
  */
 export function regressionOnTen(onNine: PluginRunResult | undefined, onTen: PluginRunResult): string[] | null {
   if (onTen.status === 'clean') return null;
-  // A row measured in a broken environment says nothing about ESLint 10, so it
-  // can never be a regression, never be BLOCKED, and never enter the rescue
-  // pass, which reaches this through rescueEligibility().
-  if (onTen.status === 'harness-misconfig') return null;
+  // A row measured in a broken environment or flagged for SILENT_DRIFT says
+  // something distinct from a rule crash, so it does not enter the crash
+  // rescue pass through rescueEligibility().
+  if (onTen.status === 'harness-misconfig' || onTen.status === 'silent-drift') return null;
   if (!onNine || onNine.status === 'clean') {
     return onTen.status === 'rule-crash' ? onTen.crashingRules.map((r) => r.rule) : [];
   }
@@ -103,7 +106,15 @@ export function regressionOnTen(onNine: PluginRunResult | undefined, onTen: Plug
   return newlyBroken.length > 0 ? newlyBroken : null;
 }
 
-export type Verdict = 'blocked' | 'rescuable' | 'partial-rescue' | 'force' | 'clean' | 'harness-misconfig' | 'untested';
+export type Verdict =
+  | 'blocked'
+  | 'silent-drift'
+  | 'rescuable'
+  | 'partial-rescue'
+  | 'force'
+  | 'clean'
+  | 'harness-misconfig'
+  | 'untested';
 
 /**
  * The single place a matrix row becomes a verdict. The CLI buckets by it and the
@@ -119,14 +130,24 @@ export function verdictFor(
   const onTen = row.results[versions.v10];
   if (!onTen) return { verdict: 'untested', regressedRules: [] };
   if (onTen.status === 'harness-misconfig') return { verdict: 'harness-misconfig', regressedRules: [] };
+  if (onTen.status === 'silent-drift') return { verdict: 'silent-drift', regressedRules: [] };
 
   const regressed = regressionOnTen(row.results[versions.v9], onTen);
   if (regressed !== null) {
     const rescue = row.rescue;
-    if (rescue?.attempted && rescue.eslintVersion === versions.v10 && rescue.verdict !== 'blocked') {
+    if (
+      rescue?.attempted &&
+      rescue.eslintVersion === versions.v10 &&
+      rescue.verdict !== 'blocked' &&
+      !rescue.silentDrift
+    ) {
       return { verdict: rescue.verdict, regressedRules: regressed };
     }
     return { verdict: 'blocked', regressedRules: regressed };
+  }
+
+  if (onTen.silentDrift && onTen.silentDrift.driftedRules.length > 0) {
+    return { verdict: 'silent-drift', regressedRules: [] };
   }
 
   return { verdict: satisfies(versions.v10, row.declaredPeerRange) ? 'clean' : 'force', regressedRules: [] };
@@ -155,6 +176,7 @@ export function buildReport(
     projectDir: input.projectDir,
     configPath: input.configPath,
     blocked: [],
+    silentDrift: [],
     rescuable: [],
     partialRescue: [],
     safeToForce: [],
@@ -221,6 +243,18 @@ export function buildReport(
       continue;
     }
 
+    if (verdict === 'silent-drift') {
+      report.silentDrift.push({
+        ...base,
+        bucket: 'silent-drift',
+        result,
+        reason: result.silentDrift
+          ? describeSilentDrift(result.silentDrift)
+          : `${SILENT_DRIFT} on ${v10}: rule output diverged from ${v9} without throwing`,
+      });
+      continue;
+    }
+
     if (verdict === 'blocked' || verdict === 'rescuable' || verdict === 'partial-rescue') {
       const entry: Entry = {
         ...base,
@@ -234,7 +268,9 @@ export function buildReport(
       if (verdict === 'blocked') {
         report.blocked.push(entry);
       } else {
-        if (!source) entry.snippet = rescueSnippet(row, row.rescue!, v10);
+        if (!source) {
+          entry.snippet = row.rescue!.artifact ? row.rescue!.artifact.content : rescueSnippet(row, row.rescue!, v10);
+        }
         (verdict === 'rescuable' ? report.rescuable : report.partialRescue).push(entry);
       }
       continue;
@@ -275,6 +311,7 @@ export function buildReport(
 
   const byName = (a: Entry, b: Entry) => a.name.localeCompare(b.name);
   report.blocked.sort(byName);
+  report.silentDrift.sort(byName);
   report.rescuable.sort(byName);
   report.partialRescue.sort(byName);
   report.safeToForce.sort(byName);
@@ -374,6 +411,9 @@ function blockedRescueNote(rescue: RescueResult | undefined, indent: number): st
   const room = budget(indent);
   if (!rescue.attempted)
     return clip(`@eslint/compat not attempted: ${rescue.skipReason ?? 'no reason recorded'}`, room);
+  if (rescue.verificationRejectedReason) {
+    return clip(`verified rescue rejected: ${rescue.verificationRejectedReason}`, room);
+  }
   return clip(`@eslint/compat did not help: ${rescue.detail ?? 'the wrap changed nothing'}`, room);
 }
 
@@ -385,6 +425,10 @@ function rescueLine(entry: Entry, eslintV10: string): string {
   const rescue = entry.rescue!;
   const before = rescue.crashingRulesBefore;
   const broke = before === undefined ? 'fails to load' : `${before} ${before === 1 ? 'rule crashes' : 'rules crash'}`;
+  if (rescue.artifact) {
+    const kind = rescue.artifact.kind === 'patch-package' ? 'patch-package diff' : 'targeted shim';
+    return `${broke} on ${eslintV10}, verified clean via ${kind} (${rescue.artifact.filename}, parity checked vs ${rescue.artifact.baselineEslintVersion})`;
+  }
   const fn = `${rescue.fixupFunction ?? 'fixupPluginRules'}()`;
   const after = rescue.crashingRulesAfter ?? 0;
   const older = rescue.preexistingRulesAfter ?? 0;
@@ -428,6 +472,7 @@ export function renderReport(report: Report, options: { color?: boolean } = {}):
 
   const total =
     report.blocked.length +
+    report.silentDrift.length +
     report.rescuable.length +
     report.partialRescue.length +
     report.safeToForce.length +
@@ -462,6 +507,31 @@ export function renderReport(report: Report, options: { color?: boolean } = {}):
       ]) {
         if (line) out.push(dim(`  ${' '.repeat(width + 2)}${line}`));
       }
+    }
+    out.push('');
+  }
+
+  if (report.silentDrift.length > 0) {
+    out.push(
+      red(bold(`${SILENT_DRIFT} (${report.silentDrift.length})`)) +
+        '  ran without throwing, but rule diagnostics diverged from the ESLint 9 baseline'
+    );
+    const width = Math.max(...report.silentDrift.map((e) => label(e).length));
+    for (const entry of report.silentDrift) {
+      out.push(`  ${pad(label(entry), width + 2)}${entry.reason}`);
+      const indent = width + 4;
+      const drifted = entry.result?.silentDrift?.driftedRules ?? [];
+      for (const ruleDrift of drifted.slice(0, 5)) {
+        const sample = ruleDrift.missing[0]
+          ? `missing at ${ruleDrift.missing[0].file}:${ruleDrift.missing[0].line}: ${ruleDrift.missing[0].message}`
+          : ruleDrift.unexpected[0]
+            ? `unexpected at ${ruleDrift.unexpected[0].file}:${ruleDrift.unexpected[0].line}: ${ruleDrift.unexpected[0].message}`
+            : 'diagnostic digest diverged';
+        const line = `${pluginNamespace(entry.name)}/${ruleDrift.rule}: ${ruleDrift.baselineCount} -> ${ruleDrift.targetCount} (${sample})`;
+        out.push(dim(`  ${' '.repeat(width + 2)}${clip(line, budget(indent))}`));
+      }
+      const measured = measuredNote(entry, indent);
+      if (measured) out.push(dim(`  ${' '.repeat(width + 2)}${measured}`));
     }
     out.push('');
   }
@@ -580,7 +650,8 @@ export function renderReport(report: Report, options: { color?: boolean } = {}):
     out.push('');
   }
 
-  const blocking = report.blocked.length + report.rescuable.length + report.partialRescue.length;
+  const blocking =
+    report.blocked.length + report.silentDrift.length + report.rescuable.length + report.partialRescue.length;
   if (blocking === 0 && report.parsers?.length) {
     out.push(
       green(`No plugin blocks the upgrade to ESLint ${report.eslintVersions.v10}`) +
