@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.6.0 - 2026-12-20
+
+- **Removed-API stack capture and verified rescue synthesis (`packages/cli/probe/probe.mjs`, `packages/cli/src/classify.ts`, `packages/cli/src/rescue.ts`, `packages/cli/src/probe-run.ts`).**
+  Captures offending plugin stack frames (`file`, `packagePath`, `line`, `column`, `functionName`,
+  `removedApi`, `sourceLine`) on ESLint 10 crashes and records deterministic per-rule non-fatal
+  outputs (`count`, SHA-256 `digest`, canonical POSIX-relative `messages`). Synthesizes targeted
+  `patch-package` unified diffs and targeted `Proxy(Object.create(...))` shims (respecting frozen
+  ESLint 10 `RuleContext` and `SourceCode` objects) from a declarative `REMOVED_API_CATALOG`.
+  Every candidate passes a mandatory closed-loop gate (`verifyRescueCandidate`) against ESLint 9
+  baseline rule outputs and real ESLint 10 execution (strict diff application, zero new crashes,
+  and zero `SILENT_DRIFT`) before emitting a `VerifiedRescueArtifact` (`verified: true`,
+  `parityChecked: true`). Unverified edits are never emitted.
+- **Differential rule-output parity oracle flagging `SILENT_DRIFT` (`packages/cli/src/parity.ts`, `packages/cli/src/scan.ts`, `packages/cli/src/matrix.ts`, `packages/cli/src/report.ts`, `packages/cli/src/index.ts`, `packages/runner/src/*`, `site/build.mjs`).**
+  Compares ESLint 9 baseline rule messages against ESLint 10 and rescued rule messages using
+  canonical multiset diffing (`SILENT_DRIFT`, `detectSilentDrift`, `applySilentDrift`). Prevents
+  automated rescues (including `@eslint/compat` wraps) from trading loud crashes for silent rule
+  drift, surfaces `silent-drift` verdicts across reports, matrix validation, and the static site,
+  and fails `--ci` with exit code 1 (`ready: false` in `--json`).
+- **Tests:** 16 new unit and real ESLint 9 vs ESLint 10 end-to-end tests (`test/probe.test.ts`,
+  `test/rescue.test.ts`, `test/parity.test.ts`; 317 passed, 1 skipped).
+
 ## 1.5.0 - 2026-09-26
 
 A Next.js app lists eslint-config-next in package.json, not the plugins it registers. So 1.4.0
