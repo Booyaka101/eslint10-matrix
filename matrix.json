@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T03:24:32.426Z",
+  "generatedAt": "2026-12-22T03:21:55.663Z",
   "eslintVersions": {
     "v9": "9.39.5",
     "v10": "10.17.0"
@@ -8,14 +8,14 @@
   "plugins": [
     {
       "name": "@typescript-eslint/eslint-plugin",
-      "version": "8.76.0",
+      "version": "8.77.0",
       "declaredPeerRange": "^8.57.0 || ^9.0.0 || ^10.0.0",
       "weeklyDownloads": 114433858,
       "results": {
         "9.39.5": {
           "status": "clean",
           "crashingRules": [],
-          "totalRules": 128,
+          "totalRules": 130,
           "configInvalidRules": [
             "await-thenable",
             "consistent-return",
@@ -49,8 +49,10 @@
             "no-unsafe-enum-assignment",
             "no-unsafe-enum-comparison",
             "no-unsafe-member-access",
+            "no-unsafe-operand",
             "no-unsafe-return",
             "no-unsafe-type-assertion",
+            "no-unused-destructure-type-properties",
             "no-useless-default-assignment",
             "non-nullable-type-assertion-style",
             "only-throw-error",
@@ -86,17 +88,17 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "@typescript-eslint/eslint-plugin": "8.76.0",
-              "@typescript-eslint/parser": "8.76.0",
+              "@typescript-eslint/eslint-plugin": "8.77.0",
+              "@typescript-eslint/parser": "8.77.0",
               "typescript": "6.0.3",
-              "@typescript-eslint/utils": "8.76.0"
+              "@typescript-eslint/utils": "8.77.0"
             }
           }
         },
         "10.17.0": {
           "status": "clean",
           "crashingRules": [],
-          "totalRules": 128,
+          "totalRules": 130,
           "configInvalidRules": [
             "await-thenable",
             "consistent-return",
@@ -130,8 +132,10 @@
             "no-unsafe-enum-assignment",
             "no-unsafe-enum-comparison",
             "no-unsafe-member-access",
+            "no-unsafe-operand",
             "no-unsafe-return",
             "no-unsafe-type-assertion",
+            "no-unused-destructure-type-properties",
             "no-useless-default-assignment",
             "non-nullable-type-assertion-style",
             "only-throw-error",
@@ -167,10 +171,10 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "@typescript-eslint/eslint-plugin": "8.76.0",
-              "@typescript-eslint/parser": "8.76.0",
+              "@typescript-eslint/eslint-plugin": "8.77.0",
+              "@typescript-eslint/parser": "8.77.0",
               "typescript": "6.0.3",
-              "@typescript-eslint/utils": "8.76.0"
+              "@typescript-eslint/utils": "8.77.0"
             }
           }
         }
@@ -237,7 +241,7 @@
               "rule": "boolean-prop-naming",
               "message": "Error while loading rule 'react/boolean-prop-naming': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -250,7 +254,7 @@
               "rule": "default-props-match-prop-types",
               "message": "Error while loading rule 'react/default-props-match-prop-types': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -263,7 +267,7 @@
               "rule": "destructuring-assignment",
               "message": "Error while loading rule 'react/destructuring-assignment': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -276,7 +280,7 @@
               "rule": "display-name",
               "message": "Error while loading rule 'react/display-name': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -289,7 +293,7 @@
               "rule": "forward-ref-uses-ref",
               "message": "Error while loading rule 'react/forward-ref-uses-ref': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/rules/forward-ref-uses-ref.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/rules/forward-ref-uses-ref.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/rules/forward-ref-uses-ref.js",
                 "line": 60,
                 "column": 32,
@@ -302,7 +306,7 @@
               "rule": "function-component-definition",
               "message": "Error while loading rule 'react/function-component-definition': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -315,7 +319,7 @@
               "rule": "hook-use-state",
               "message": "Error while loading rule 'react/hook-use-state': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -328,7 +332,7 @@
               "rule": "jsx-curly-spacing",
               "message": "sourceCode.isSpaceBetweenTokens is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/rules/jsx-curly-spacing.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/rules/jsx-curly-spacing.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/rules/jsx-curly-spacing.js",
                 "line": 410,
                 "column": 31,
@@ -341,7 +345,7 @@
               "rule": "jsx-equals-spacing",
               "message": "sourceCode.isSpaceBetweenTokens is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/rules/jsx-equals-spacing.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/rules/jsx-equals-spacing.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/rules/jsx-equals-spacing.js",
                 "line": 66,
                 "column": 43,
@@ -353,7 +357,7 @@
               "rule": "jsx-filename-extension",
               "message": "Error while loading rule 'react/jsx-filename-extension': context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/rules/jsx-filename-extension.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/rules/jsx-filename-extension.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/rules/jsx-filename-extension.js",
                 "line": 64,
                 "column": 30,
@@ -366,7 +370,7 @@
               "rule": "jsx-no-constructed-context-values",
               "message": "Error while loading rule 'react/jsx-no-constructed-context-values': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -379,7 +383,7 @@
               "rule": "jsx-one-expression-per-line",
               "message": "getSourceCode(...).isSpaceBetweenTokens is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/rules/jsx-one-expression-per-line.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/rules/jsx-one-expression-per-line.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/rules/jsx-one-expression-per-line.js",
                 "line": 174,
                 "column": 41,
@@ -392,7 +396,7 @@
               "rule": "jsx-tag-spacing",
               "message": "sourceCode.isSpaceBetweenTokens is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/rules/jsx-tag-spacing.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/rules/jsx-tag-spacing.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/rules/jsx-tag-spacing.js",
                 "line": 157,
                 "column": 32,
@@ -405,7 +409,7 @@
               "rule": "no-arrow-function-lifecycle",
               "message": "Error while loading rule 'react/no-arrow-function-lifecycle': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -418,7 +422,7 @@
               "rule": "no-did-mount-set-state",
               "message": "Error while loading rule 'react/no-did-mount-set-state': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -431,7 +435,7 @@
               "rule": "no-did-update-set-state",
               "message": "Error while loading rule 'react/no-did-update-set-state': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -444,7 +448,7 @@
               "rule": "no-direct-mutation-state",
               "message": "Error while loading rule 'react/no-direct-mutation-state': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -457,7 +461,7 @@
               "rule": "no-multi-comp",
               "message": "Error while loading rule 'react/no-multi-comp': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -470,7 +474,7 @@
               "rule": "no-set-state",
               "message": "Error while loading rule 'react/no-set-state': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -483,7 +487,7 @@
               "rule": "no-string-refs",
               "message": "Error while loading rule 'react/no-string-refs': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -496,7 +500,7 @@
               "rule": "no-render-return-value",
               "message": "Error while loading rule 'react/no-render-return-value': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -509,7 +513,7 @@
               "rule": "no-this-in-sfc",
               "message": "Error while loading rule 'react/no-this-in-sfc': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -522,7 +526,7 @@
               "rule": "no-typos",
               "message": "Error while loading rule 'react/no-typos': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -535,7 +539,7 @@
               "rule": "no-unknown-property",
               "message": "contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -548,7 +552,7 @@
               "rule": "no-unsafe",
               "message": "Error while loading rule 'react/no-unsafe': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -561,7 +565,7 @@
               "rule": "no-unstable-nested-components",
               "message": "Error while loading rule 'react/no-unstable-nested-components': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -574,7 +578,7 @@
               "rule": "no-unused-prop-types",
               "message": "Error while loading rule 'react/no-unused-prop-types': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -587,7 +591,7 @@
               "rule": "no-object-type-as-default-prop",
               "message": "Error while loading rule 'react/no-object-type-as-default-prop': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -600,7 +604,7 @@
               "rule": "no-will-update-set-state",
               "message": "contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -613,7 +617,7 @@
               "rule": "prefer-exact-props",
               "message": "Error while loading rule 'react/prefer-exact-props': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -626,7 +630,7 @@
               "rule": "prefer-read-only-props",
               "message": "Error while loading rule 'react/prefer-read-only-props': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -639,7 +643,7 @@
               "rule": "prefer-stateless-function",
               "message": "Error while loading rule 'react/prefer-stateless-function': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -652,7 +656,7 @@
               "rule": "prop-types",
               "message": "Error while loading rule 'react/prop-types': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -665,7 +669,7 @@
               "rule": "require-default-props",
               "message": "Error while loading rule 'react/require-default-props': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -678,7 +682,7 @@
               "rule": "require-optimization",
               "message": "Error while loading rule 'react/require-optimization': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -691,7 +695,7 @@
               "rule": "require-render-return",
               "message": "Error while loading rule 'react/require-render-return': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -704,7 +708,7 @@
               "rule": "sort-comp",
               "message": "Error while loading rule 'react/sort-comp': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -717,7 +721,7 @@
               "rule": "static-property-placement",
               "message": "Error while loading rule 'react/static-property-placement': contextOrFilename.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-OKl2hB/node_modules/eslint-plugin-react/lib/util/version.js",
+                "file": "/tmp/e10m-O3YCSK/node_modules/eslint-plugin-react/lib/util/version.js",
                 "packagePath": "node_modules/eslint-plugin-react/lib/util/version.js",
                 "line": 31,
                 "column": 100,
@@ -778,7 +782,7 @@
               "rule": "no-default-export",
               "message": "Error while loading rule 'import/no-default-export': Cannot use 'in' operator to search for 'sourceType' in undefined",
               "callSite": {
-                "file": "/tmp/e10m-DydUEV/node_modules/eslint-plugin-import/lib/core/sourceType.js",
+                "file": "/tmp/e10m-6JMv9l/node_modules/eslint-plugin-import/lib/core/sourceType.js",
                 "packagePath": "node_modules/eslint-plugin-import/lib/core/sourceType.js",
                 "line": 8,
                 "column": 63,
@@ -790,7 +794,7 @@
               "rule": "no-named-export",
               "message": "Error while loading rule 'import/no-named-export': Cannot use 'in' operator to search for 'sourceType' in undefined",
               "callSite": {
-                "file": "/tmp/e10m-DydUEV/node_modules/eslint-plugin-import/lib/core/sourceType.js",
+                "file": "/tmp/e10m-6JMv9l/node_modules/eslint-plugin-import/lib/core/sourceType.js",
                 "packagePath": "node_modules/eslint-plugin-import/lib/core/sourceType.js",
                 "line": 8,
                 "column": 63,
@@ -802,7 +806,7 @@
               "rule": "unambiguous",
               "message": "Error while loading rule 'import/unambiguous': Cannot use 'in' operator to search for 'sourceType' in undefined",
               "callSite": {
-                "file": "/tmp/e10m-DydUEV/node_modules/eslint-plugin-import/lib/core/sourceType.js",
+                "file": "/tmp/e10m-6JMv9l/node_modules/eslint-plugin-import/lib/core/sourceType.js",
                 "packagePath": "node_modules/eslint-plugin-import/lib/core/sourceType.js",
                 "line": 8,
                 "column": 63,
@@ -975,7 +979,7 @@
     },
     {
       "name": "eslint-plugin-jest",
-      "version": "29.18.2",
+      "version": "29.18.3",
       "declaredPeerRange": "^8.57.0 || ^9.0.0 || ^10.0.0",
       "weeklyDownloads": 12463399,
       "results": {
@@ -993,7 +997,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "eslint-plugin-jest": "29.18.2",
+              "eslint-plugin-jest": "29.18.3",
               "jest": "30.5.2"
             }
           }
@@ -1012,7 +1016,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "eslint-plugin-jest": "29.18.2",
+              "eslint-plugin-jest": "29.18.3",
               "jest": "30.5.2"
             }
           }
@@ -1037,9 +1041,9 @@
             "deps": {
               "eslint": "9.39.5",
               "eslint-plugin-storybook": "11.0.7",
-              "@typescript-eslint/parser": "8.76.0",
+              "@typescript-eslint/parser": "8.77.0",
               "typescript": "6.0.3",
-              "@typescript-eslint/utils": "8.76.0"
+              "@typescript-eslint/utils": "8.77.0"
             }
           }
         },
@@ -1055,9 +1059,9 @@
             "deps": {
               "eslint": "10.17.0",
               "eslint-plugin-storybook": "11.0.7",
-              "@typescript-eslint/parser": "8.76.0",
+              "@typescript-eslint/parser": "8.77.0",
               "typescript": "6.0.3",
-              "@typescript-eslint/utils": "8.76.0"
+              "@typescript-eslint/utils": "8.77.0"
             }
           }
         }
@@ -1244,14 +1248,14 @@
     },
     {
       "name": "eslint-plugin-vue",
-      "version": "10.13.0",
+      "version": "10.14.0",
       "declaredPeerRange": "^8.57.0 || ^9.0.0 || ^10.0.0",
       "weeklyDownloads": 5322623,
       "results": {
         "9.39.5": {
           "status": "clean",
           "crashingRules": [],
-          "totalRules": 257,
+          "totalRules": 258,
           "parserRequested": true,
           "parserLoaded": true,
           "parseErrors": 2,
@@ -1261,7 +1265,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "eslint-plugin-vue": "10.13.0",
+              "eslint-plugin-vue": "10.14.0",
               "vue-eslint-parser": "10.5.1",
               "vue": "3.5.48"
             }
@@ -1270,7 +1274,7 @@
         "10.17.0": {
           "status": "clean",
           "crashingRules": [],
-          "totalRules": 257,
+          "totalRules": 258,
           "parserRequested": true,
           "parserLoaded": true,
           "parseErrors": 2,
@@ -1280,7 +1284,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "eslint-plugin-vue": "10.13.0",
+              "eslint-plugin-vue": "10.14.0",
               "vue-eslint-parser": "10.5.1",
               "vue": "3.5.48"
             }
@@ -1324,7 +1328,7 @@
     },
     {
       "name": "eslint-plugin-jsdoc",
-      "version": "65.9.0",
+      "version": "65.9.1",
       "declaredPeerRange": "^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0",
       "weeklyDownloads": 5288500,
       "results": {
@@ -1337,7 +1341,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "9.39.5",
-              "eslint-plugin-jsdoc": "65.9.0"
+              "eslint-plugin-jsdoc": "65.9.1"
             }
           }
         },
@@ -1350,7 +1354,7 @@
             "npm": "10.9.9",
             "deps": {
               "eslint": "10.17.0",
-              "eslint-plugin-jsdoc": "65.9.0"
+              "eslint-plugin-jsdoc": "65.9.1"
             }
           }
         }
@@ -1607,7 +1611,7 @@
               "rule": "exports-style",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-0yPJnq/node_modules/eslint-plugin-node/lib/rules/exports-style.js",
+                "file": "/tmp/e10m-RBa09G/node_modules/eslint-plugin-node/lib/rules/exports-style.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/exports-style.js",
                 "line": 200,
                 "column": 41,
@@ -1620,7 +1624,7 @@
               "rule": "global-require",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-0yPJnq/node_modules/eslint-plugin-node/lib/rules/global-require.js",
+                "file": "/tmp/e10m-RBa09G/node_modules/eslint-plugin-node/lib/rules/global-require.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/global-require.js",
                 "line": 71,
                 "column": 46,
@@ -1633,7 +1637,7 @@
               "rule": "handle-callback-err",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-0yPJnq/node_modules/eslint-plugin-node/lib/rules/handle-callback-err.js",
+                "file": "/tmp/e10m-RBa09G/node_modules/eslint-plugin-node/lib/rules/handle-callback-err.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/handle-callback-err.js",
                 "line": 74,
                 "column": 35,
@@ -1646,7 +1650,7 @@
               "rule": "no-deprecated-api",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-0yPJnq/node_modules/eslint-plugin-node/lib/rules/no-deprecated-api.js",
+                "file": "/tmp/e10m-RBa09G/node_modules/eslint-plugin-node/lib/rules/no-deprecated-api.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-deprecated-api.js",
                 "line": 755,
                 "column": 62,
@@ -1659,7 +1663,7 @@
               "rule": "no-exports-assign",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-0yPJnq/node_modules/eslint-plugin-node/lib/rules/no-exports-assign.js",
+                "file": "/tmp/e10m-RBa09G/node_modules/eslint-plugin-node/lib/rules/no-exports-assign.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-exports-assign.js",
                 "line": 57,
                 "column": 39,
@@ -1672,7 +1676,7 @@
               "rule": "no-extraneous-require",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-0yPJnq/node_modules/eslint-plugin-node/lib/util/visit-require.js",
+                "file": "/tmp/e10m-RBa09G/node_modules/eslint-plugin-node/lib/util/visit-require.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/util/visit-require.js",
                 "line": 39,
                 "column": 58,
@@ -1685,7 +1689,7 @@
               "rule": "no-missing-require",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-0yPJnq/node_modules/eslint-plugin-node/lib/util/visit-require.js",
+                "file": "/tmp/e10m-RBa09G/node_modules/eslint-plugin-node/lib/util/visit-require.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/util/visit-require.js",
                 "line": 39,
                 "column": 58,
@@ -1698,7 +1702,7 @@
               "rule": "no-path-concat",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-0yPJnq/node_modules/eslint-plugin-node/lib/rules/no-path-concat.js",
+                "file": "/tmp/e10m-RBa09G/node_modules/eslint-plugin-node/lib/rules/no-path-concat.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-path-concat.js",
                 "line": 181,
                 "column": 45,
@@ -1711,7 +1715,7 @@
               "rule": "no-restricted-require",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-0yPJnq/node_modules/eslint-plugin-node/lib/util/visit-require.js",
+                "file": "/tmp/e10m-RBa09G/node_modules/eslint-plugin-node/lib/util/visit-require.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/util/visit-require.js",
                 "line": 39,
                 "column": 58,
@@ -1724,7 +1728,7 @@
               "rule": "no-unpublished-require",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-0yPJnq/node_modules/eslint-plugin-node/lib/util/visit-require.js",
+                "file": "/tmp/e10m-RBa09G/node_modules/eslint-plugin-node/lib/util/visit-require.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/util/visit-require.js",
                 "line": 39,
                 "column": 58,
@@ -1737,7 +1741,7 @@
               "rule": "no-hide-core-modules",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-0yPJnq/node_modules/eslint-plugin-node/lib/util/visit-require.js",
+                "file": "/tmp/e10m-RBa09G/node_modules/eslint-plugin-node/lib/util/visit-require.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/util/visit-require.js",
                 "line": 39,
                 "column": 58,
@@ -1750,7 +1754,7 @@
               "rule": "no-unsupported-features",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-0yPJnq/node_modules/eslint-plugin-node/lib/rules/no-unsupported-features.js",
+                "file": "/tmp/e10m-RBa09G/node_modules/eslint-plugin-node/lib/rules/no-unsupported-features.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-unsupported-features.js",
                 "line": 1329,
                 "column": 39,
@@ -1777,7 +1781,7 @@
               "rule": "callback-return",
               "message": "Error while loading rule 'node/callback-return': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/callback-return.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/callback-return.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/callback-return.js",
                 "line": 31,
                 "column": 36,
@@ -1790,7 +1794,7 @@
               "rule": "exports-style",
               "message": "Error while loading rule 'node/exports-style': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/exports-style.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/exports-style.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/exports-style.js",
                 "line": 171,
                 "column": 36,
@@ -1803,7 +1807,7 @@
               "rule": "file-extension-in-import",
               "message": "Error while loading rule 'node/file-extension-in-import': context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/file-extension-in-import.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/file-extension-in-import.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/file-extension-in-import.js",
                 "line": 66,
                 "column": 21,
@@ -1816,7 +1820,7 @@
               "rule": "global-require",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/global-require.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/global-require.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/global-require.js",
                 "line": 71,
                 "column": 46,
@@ -1829,7 +1833,7 @@
               "rule": "handle-callback-err",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/handle-callback-err.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/handle-callback-err.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/handle-callback-err.js",
                 "line": 74,
                 "column": 35,
@@ -1842,7 +1846,7 @@
               "rule": "no-deprecated-api",
               "message": "Error while loading rule 'node/no-deprecated-api': context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/no-deprecated-api.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/no-deprecated-api.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-deprecated-api.js",
                 "line": 674,
                 "column": 30,
@@ -1855,7 +1859,7 @@
               "rule": "no-exports-assign",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/no-exports-assign.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/no-exports-assign.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-exports-assign.js",
                 "line": 57,
                 "column": 39,
@@ -1868,7 +1872,7 @@
               "rule": "no-extraneous-import",
               "message": "Error while loading rule 'node/no-extraneous-import': context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/no-extraneous-import.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/no-extraneous-import.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-extraneous-import.js",
                 "line": 40,
                 "column": 34,
@@ -1881,7 +1885,7 @@
               "rule": "no-extraneous-require",
               "message": "Error while loading rule 'node/no-extraneous-require': context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/no-extraneous-require.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/no-extraneous-require.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-extraneous-require.js",
                 "line": 40,
                 "column": 34,
@@ -1894,7 +1898,7 @@
               "rule": "no-missing-import",
               "message": "Error while loading rule 'node/no-missing-import': context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/no-missing-import.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/no-missing-import.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-missing-import.js",
                 "line": 38,
                 "column": 34,
@@ -1907,7 +1911,7 @@
               "rule": "no-missing-require",
               "message": "Error while loading rule 'node/no-missing-require': context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/no-missing-require.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/no-missing-require.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-missing-require.js",
                 "line": 38,
                 "column": 34,
@@ -1920,7 +1924,7 @@
               "rule": "no-path-concat",
               "message": "context.getScope is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/no-path-concat.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/no-path-concat.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-path-concat.js",
                 "line": 181,
                 "column": 45,
@@ -1933,7 +1937,7 @@
               "rule": "no-restricted-import",
               "message": "Error while loading rule 'node/no-restricted-import': context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/util/visit-import.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/util/visit-import.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/util/visit-import.js",
                 "line": 32,
                 "column": 55,
@@ -1946,7 +1950,7 @@
               "rule": "no-restricted-require",
               "message": "Error while loading rule 'node/no-restricted-require': context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/util/visit-require.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/util/visit-require.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/util/visit-require.js",
                 "line": 32,
                 "column": 55,
@@ -1959,7 +1963,7 @@
               "rule": "no-unpublished-bin",
               "message": "context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/no-unpublished-bin.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/no-unpublished-bin.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-unpublished-bin.js",
                 "line": 57,
                 "column": 43,
@@ -1972,7 +1976,7 @@
               "rule": "no-unpublished-import",
               "message": "Error while loading rule 'node/no-unpublished-import': context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/no-unpublished-import.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/no-unpublished-import.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-unpublished-import.js",
                 "line": 40,
                 "column": 34,
@@ -1985,7 +1989,7 @@
               "rule": "no-unpublished-require",
               "message": "Error while loading rule 'node/no-unpublished-require': context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/no-unpublished-require.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/no-unpublished-require.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-unpublished-require.js",
                 "line": 40,
                 "column": 34,
@@ -1998,7 +2002,7 @@
               "rule": "shebang",
               "message": "Error while loading rule 'node/shebang': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/shebang.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/shebang.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/shebang.js",
                 "line": 92,
                 "column": 36,
@@ -2011,7 +2015,7 @@
               "rule": "no-hide-core-modules",
               "message": "Error while loading rule 'node/no-hide-core-modules': context.getFilename is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/no-hide-core-modules.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/no-hide-core-modules.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-hide-core-modules.js",
                 "line": 82,
                 "column": 21,
@@ -2024,7 +2028,7 @@
               "rule": "no-unsupported-features",
               "message": "Error while loading rule 'node/no-unsupported-features': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-Zc6XLZ/node_modules/eslint-plugin-node/lib/rules/no-unsupported-features.js",
+                "file": "/tmp/e10m-ybWbNB/node_modules/eslint-plugin-node/lib/rules/no-unsupported-features.js",
                 "packagePath": "node_modules/eslint-plugin-node/lib/rules/no-unsupported-features.js",
                 "line": 1081,
                 "column": 36,
@@ -2081,7 +2085,7 @@
               "rule": "disable-enable-pair",
               "message": "Error while loading rule 'eslint-comments/disable-enable-pair': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-LbHfmF/node_modules/eslint-plugin-eslint-comments/lib/rules/disable-enable-pair.js",
+                "file": "/tmp/e10m-4rDF9G/node_modules/eslint-plugin-eslint-comments/lib/rules/disable-enable-pair.js",
                 "packagePath": "node_modules/eslint-plugin-eslint-comments/lib/rules/disable-enable-pair.js",
                 "line": 38,
                 "column": 36,
@@ -2094,7 +2098,7 @@
               "rule": "no-aggregating-enable",
               "message": "Error while loading rule 'eslint-comments/no-aggregating-enable': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-LbHfmF/node_modules/eslint-plugin-eslint-comments/lib/rules/no-aggregating-enable.js",
+                "file": "/tmp/e10m-4rDF9G/node_modules/eslint-plugin-eslint-comments/lib/rules/no-aggregating-enable.js",
                 "packagePath": "node_modules/eslint-plugin-eslint-comments/lib/rules/no-aggregating-enable.js",
                 "line": 26,
                 "column": 36,
@@ -2107,7 +2111,7 @@
               "rule": "no-duplicate-disable",
               "message": "Error while loading rule 'eslint-comments/no-duplicate-disable': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-LbHfmF/node_modules/eslint-plugin-eslint-comments/lib/rules/no-duplicate-disable.js",
+                "file": "/tmp/e10m-4rDF9G/node_modules/eslint-plugin-eslint-comments/lib/rules/no-duplicate-disable.js",
                 "packagePath": "node_modules/eslint-plugin-eslint-comments/lib/rules/no-duplicate-disable.js",
                 "line": 25,
                 "column": 36,
@@ -2120,7 +2124,7 @@
               "rule": "no-restricted-disable",
               "message": "Error while loading rule 'eslint-comments/no-restricted-disable': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-LbHfmF/node_modules/eslint-plugin-eslint-comments/lib/rules/no-restricted-disable.js",
+                "file": "/tmp/e10m-4rDF9G/node_modules/eslint-plugin-eslint-comments/lib/rules/no-restricted-disable.js",
                 "packagePath": "node_modules/eslint-plugin-eslint-comments/lib/rules/no-restricted-disable.js",
                 "line": 31,
                 "column": 36,
@@ -2133,7 +2137,7 @@
               "rule": "no-unlimited-disable",
               "message": "Error while loading rule 'eslint-comments/no-unlimited-disable': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-LbHfmF/node_modules/eslint-plugin-eslint-comments/lib/rules/no-unlimited-disable.js",
+                "file": "/tmp/e10m-4rDF9G/node_modules/eslint-plugin-eslint-comments/lib/rules/no-unlimited-disable.js",
                 "packagePath": "node_modules/eslint-plugin-eslint-comments/lib/rules/no-unlimited-disable.js",
                 "line": 25,
                 "column": 36,
@@ -2146,7 +2150,7 @@
               "rule": "no-unused-enable",
               "message": "Error while loading rule 'eslint-comments/no-unused-enable': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-LbHfmF/node_modules/eslint-plugin-eslint-comments/lib/rules/no-unused-enable.js",
+                "file": "/tmp/e10m-4rDF9G/node_modules/eslint-plugin-eslint-comments/lib/rules/no-unused-enable.js",
                 "packagePath": "node_modules/eslint-plugin-eslint-comments/lib/rules/no-unused-enable.js",
                 "line": 25,
                 "column": 36,
@@ -2159,7 +2163,7 @@
               "rule": "no-use",
               "message": "Error while loading rule 'eslint-comments/no-use': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-LbHfmF/node_modules/eslint-plugin-eslint-comments/lib/rules/no-use.js",
+                "file": "/tmp/e10m-4rDF9G/node_modules/eslint-plugin-eslint-comments/lib/rules/no-use.js",
                 "packagePath": "node_modules/eslint-plugin-eslint-comments/lib/rules/no-use.js",
                 "line": 49,
                 "column": 36,
@@ -2172,7 +2176,7 @@
               "rule": "require-description",
               "message": "Error while loading rule 'eslint-comments/require-description': context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-LbHfmF/node_modules/eslint-plugin-eslint-comments/lib/rules/require-description.js",
+                "file": "/tmp/e10m-4rDF9G/node_modules/eslint-plugin-eslint-comments/lib/rules/require-description.js",
                 "packagePath": "node_modules/eslint-plugin-eslint-comments/lib/rules/require-description.js",
                 "line": 50,
                 "column": 36,
@@ -2227,9 +2231,9 @@
             "deps": {
               "eslint": "9.39.5",
               "@angular-eslint/eslint-plugin": "22.8.0",
-              "@typescript-eslint/parser": "8.76.0",
+              "@typescript-eslint/parser": "8.77.0",
               "typescript": "6.0.3",
-              "@typescript-eslint/utils": "8.76.0"
+              "@typescript-eslint/utils": "8.77.0"
             }
           }
         },
@@ -2251,9 +2255,9 @@
             "deps": {
               "eslint": "10.17.0",
               "@angular-eslint/eslint-plugin": "22.8.0",
-              "@typescript-eslint/parser": "8.76.0",
+              "@typescript-eslint/parser": "8.77.0",
               "typescript": "6.0.3",
-              "@typescript-eslint/utils": "8.76.0"
+              "@typescript-eslint/utils": "8.77.0"
             }
           }
         }
@@ -2523,9 +2527,9 @@
             "deps": {
               "eslint": "9.39.5",
               "@eslint-react/eslint-plugin": "5.30.9",
-              "@typescript-eslint/parser": "8.76.0",
+              "@typescript-eslint/parser": "8.77.0",
               "typescript": "6.0.3",
-              "@typescript-eslint/utils": "8.76.0"
+              "@typescript-eslint/utils": "8.77.0"
             }
           }
         },
@@ -2541,9 +2545,9 @@
             "deps": {
               "eslint": "10.17.0",
               "@eslint-react/eslint-plugin": "5.30.9",
-              "@typescript-eslint/parser": "8.76.0",
+              "@typescript-eslint/parser": "8.77.0",
               "typescript": "6.0.3",
-              "@typescript-eslint/utils": "8.76.0"
+              "@typescript-eslint/utils": "8.77.0"
             }
           }
         }
@@ -2596,7 +2600,7 @@
               "rule": "classnames-order",
               "message": "Could not find tailwindcss",
               "callSite": {
-                "file": "/tmp/e10m-iINVpy/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
+                "file": "/tmp/e10m-mEvsBN/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "packagePath": "node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "line": 35,
                 "column": 19,
@@ -2607,7 +2611,7 @@
               "rule": "enforces-canonical-classname",
               "message": "Could not find tailwindcss",
               "callSite": {
-                "file": "/tmp/e10m-iINVpy/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
+                "file": "/tmp/e10m-mEvsBN/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "packagePath": "node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "line": 35,
                 "column": 19,
@@ -2618,7 +2622,7 @@
               "rule": "no-custom-classname",
               "message": "Could not find tailwindcss",
               "callSite": {
-                "file": "/tmp/e10m-iINVpy/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
+                "file": "/tmp/e10m-mEvsBN/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "packagePath": "node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "line": 35,
                 "column": 19,
@@ -2629,7 +2633,7 @@
               "rule": "no-contradicting-classname",
               "message": "Could not find tailwindcss",
               "callSite": {
-                "file": "/tmp/e10m-iINVpy/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
+                "file": "/tmp/e10m-mEvsBN/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "packagePath": "node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "line": 35,
                 "column": 19,
@@ -2640,7 +2644,7 @@
               "rule": "no-unnecessary-arbitrary-value",
               "message": "Could not find tailwindcss",
               "callSite": {
-                "file": "/tmp/e10m-iINVpy/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
+                "file": "/tmp/e10m-mEvsBN/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "packagePath": "node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "line": 35,
                 "column": 19,
@@ -2665,7 +2669,7 @@
               "rule": "classnames-order",
               "message": "Could not find tailwindcss",
               "callSite": {
-                "file": "/tmp/e10m-YXRB5z/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
+                "file": "/tmp/e10m-fwjcnM/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "packagePath": "node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "line": 35,
                 "column": 19,
@@ -2676,7 +2680,7 @@
               "rule": "enforces-canonical-classname",
               "message": "Could not find tailwindcss",
               "callSite": {
-                "file": "/tmp/e10m-YXRB5z/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
+                "file": "/tmp/e10m-fwjcnM/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "packagePath": "node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "line": 35,
                 "column": 19,
@@ -2687,7 +2691,7 @@
               "rule": "no-custom-classname",
               "message": "Could not find tailwindcss",
               "callSite": {
-                "file": "/tmp/e10m-YXRB5z/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
+                "file": "/tmp/e10m-fwjcnM/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "packagePath": "node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "line": 35,
                 "column": 19,
@@ -2698,7 +2702,7 @@
               "rule": "no-contradicting-classname",
               "message": "Could not find tailwindcss",
               "callSite": {
-                "file": "/tmp/e10m-YXRB5z/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
+                "file": "/tmp/e10m-fwjcnM/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "packagePath": "node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "line": 35,
                 "column": 19,
@@ -2709,7 +2713,7 @@
               "rule": "no-unnecessary-arbitrary-value",
               "message": "Could not find tailwindcss",
               "callSite": {
-                "file": "/tmp/e10m-YXRB5z/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
+                "file": "/tmp/e10m-fwjcnM/node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "packagePath": "node_modules/eslint-plugin-tailwindcss/lib/worker/tailwind-api.mjs",
                 "line": 35,
                 "column": 19,
@@ -3011,7 +3015,7 @@
               "rule": "prefer-lodash-method",
               "message": "context.getSourceCode is not a function",
               "callSite": {
-                "file": "/tmp/e10m-KXaTSM/node_modules/eslint-plugin-lodash/src/rules/prefer-lodash-method.js",
+                "file": "/tmp/e10m-RUX100/node_modules/eslint-plugin-lodash/src/rules/prefer-lodash-method.js",
                 "packagePath": "node_modules/eslint-plugin-lodash/src/rules/prefer-lodash-method.js",
                 "line": 93,
                 "column": 32,
@@ -3105,9 +3109,9 @@
             "deps": {
               "eslint": "9.39.5",
               "eslint-plugin-deprecation": "3.0.0",
-              "@typescript-eslint/parser": "8.76.0",
+              "@typescript-eslint/parser": "8.77.0",
               "typescript": "6.0.3",
-              "@typescript-eslint/utils": "8.76.0"
+              "@typescript-eslint/utils": "8.77.0"
             }
           }
         },
@@ -3123,9 +3127,9 @@
             "deps": {
               "eslint": "10.17.0",
               "eslint-plugin-deprecation": "3.0.0",
-              "@typescript-eslint/parser": "8.76.0",
+              "@typescript-eslint/parser": "8.77.0",
               "typescript": "6.0.3",
-              "@typescript-eslint/utils": "8.76.0"
+              "@typescript-eslint/utils": "8.77.0"
             }
           }
         }
