@@ -1,0 +1,68 @@
+{
+  "title": "eslint10-matrix",
+  "repo_slug": "eslint10-matrix",
+  "category": "ESLINT / COMPATIBILITY",
+  "meta_right": "v1.6.0 · NODE 22 · MIT",
+  "tagline": "Nightly execution matrix for ESLint plugins on real ESLint 9 and 10 installs, plus a CLI for your repo.",
+  "schematic": "lint",
+  "status": "ok",
+  "metrics": [
+    ["Matrix Corpus", "54 plugins nightly"],
+    ["Targets", "ESLint 9.39 / 10.17"],
+    ["Runtime", "Node >= 22 · 0 deps"],
+    ["Package", "npm · v1.6.0"]
+  ],
+  "buttons": [
+    {"label": "LIVE MATRIX", "primary": true},
+    {"label": "QUICK START"},
+    {"label": "RELEASE V1.6.0"}
+  ],
+  "pipeline": [
+    {
+      "title": "Resolve",
+      "lines": ["flat config + peers", "2-level shared configs"]
+    },
+    {
+      "title": "Install",
+      "lines": ["fresh temp env", "--legacy-peer-deps"]
+    },
+    {
+      "title": "Execute",
+      "lines": ["ESLint 9.39 & 10.17", "re-lint 1 rule/time"],
+      "accent": true
+    },
+    {
+      "title": "Rescue",
+      "lines": ["@eslint/compat wrap", "measure before/after"]
+    },
+    {
+      "title": "Report",
+      "lines": ["verdicts + snippets", "measuredWith + diff"]
+    }
+  ],
+  "telemetry_chart": {
+    "subtitle": "NIGHTLY MATRIX / 2026-12-22 · ESLINT 10.17.0",
+    "rows": [
+      {"label": "Clean on ESLint 10", "pct": 0.85, "value": "46 / 54 plugins", "tone": "forest"},
+      {"label": "Rescuable (@eslint/compat)", "pct": 0.09, "value": "5 / 54 plugins", "tone": "accent"},
+      {"label": "Blocked (load-fail)", "pct": 0.05, "value": "2 / 54 plugins", "tone": "accent"},
+      {"label": "Pre-existing (also on 9)", "pct": 0.05, "value": "1 / 54 (tailwindcss)", "tone": "neutral"}
+    ]
+  },
+  "demo": {
+    "title": "eslint10-matrix · bash",
+    "lines": [
+      {"kind": "cmd", "text": "cd examples/react-app && npx eslint10-matrix scan"},
+      {"kind": "dim", "text": "ESLint 10.10.0 readiness for react-app (5 plugins) · baseline eslint 9.39.5"},
+      {"kind": "accent", "text": "BLOCKED (1)    eslint-plugin-vitest@0.5.4  fails to load on 10.10.0"},
+      {"kind": "accent", "text": "RESCUABLE (2)  eslint-plugin-import@2.32.0 (4 rules), react@7.37.5 (6 rules)"},
+      {"kind": "out", "text": "SAFE FORCE (1) eslint-plugin-jsx-a11y@6.10.2  clean with all rules enabled"},
+      {"kind": "ok", "text": "CLEAN (1)      eslint-plugin-promise@7.3.0  already declares ^10"},
+      {"kind": "dim", "text": "3 of 5 plugins block the upgrade (2 rescuable with @eslint/compat)."}
+    ]
+  },
+  "telemetry": {
+    "github_release": true,
+    "npm": "eslint10-matrix"
+  }
+}
