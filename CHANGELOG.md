@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.7.0 - 2026-12-25
+
+- **Custom parser target resolution (`packages/cli/src/resolve-config.ts`).**
+  Exports `ResolvedParser` (`{ name, specifier, files, via?, resolveFromDir, parserOptions? }`)
+  and collects every custom `languageOptions.parser` from the loaded flat config, including direct
+  project parsers (`@babel/eslint-parser`, `vue-eslint-parser`) and parsers bundled inside shared
+  configs (`eslint-config-next/parser`, `@typescript-eslint/parser` via `typescript-eslint`), while
+  excluding built-in `espree`. Forwards JSON-safe `languageOptions.parserOptions` (such as Babel's
+  `requireConfigFile: false` and `babelOptions`) so custom parsers parse real repo files rather
+  than failing on missing Babel config. Keeps `ResolvedConfig.parsers` backwards-compatible for
+  `check` and adds `parserTargets`.
+- **Parser execution probe and `addGlobals` call-site capture (`packages/cli/probe/probe.mjs`, `packages/cli/src/probe-run.ts`, `packages/cli/src/classify.ts`, `packages/cli/src/matrix.ts`).**
+  Adds `mode: 'parser'` to `probe.mjs`, loading the target parser with core rule `no-undef: 'error'`
+  and standard globals (`console`, `window`, `process`) to exercise `SourceCode.finalize()` and
+  `scopeManager.addGlobals(names)` across matching repo files bounded by `--max-files`. Adds
+  `'addGlobals'` to `REMOVED_API_NAMES` and falls back to ESLint's `source-code.js` frame when all
+  external frames are internal, capturing `scopeManager.addGlobals is not a function` as a removed
+  API call site. Records deterministic per-file `no-undef` SHA-256 digests (`fileDigests` and
+  `ruleOutputs['no-undef']`) for ESLint 9 vs 10 parity comparison while leaving ordinary syntax
+  errors counted in `parseErrors` rather than misclassified as crashes.
+- **Closed-loop verified `ScopeManager#addGlobals` parser rescue (`packages/cli/src/rescue.ts`, `packages/cli/src/snippet.ts`, `packages/cli/src/probe-run.ts`).**
+  Narrows `NOT_RESCUABLE` so `scopeManager.addGlobals is not a function` is eligible for parser
+  rescue while keeping genuine parser load failures skipped. Synthesizes `wrapParserForESLint10(parser)`
+  wrapping `parseForESLint(code, options)` with `eslint-scope`-accurate `addGlobals(names)` global
+  variable creation, `through` reference resolution, `implicit` cleanup, and a
+  `Proxy(Object.create(scopeManager))` fallback for frozen `ScopeManager` instances. Verifies every
+  candidate closed-loop against real ESLint 10 and ESLint 9 `no-undef` parity via the shared
+  `verifyRescueCandidate` gate before emitting a copy-pasteable wrapper snippet.
+- **`PARSERS` reporting, `--json` output, and `--ci` gate (`packages/cli/src/scan.ts`, `packages/cli/src/report.ts`, `packages/cli/src/index.ts`).**
+  Reuses a shared `measurePair` execution loop across plugins and parsers, adds `parserResults` to
+  `ScanResult` and `scan --json` without altering existing plugin fields, renders a `PARSERS`
+  section showing `CLEAN`, `RESCUABLE` (with copy-paste `wrapParserForESLint10` snippet),
+  `SILENT-DRIFT`, or `BLOCKED`, and fails `scan --ci` (exit 1, `ready: false`) whenever any
+  configured parser is `BLOCKED` or `SILENT-DRIFT`.
+- **Tests:** 11 new unit and real ESLint 9 vs 10 end-to-end tests in `test/parser-rescue.test.ts`
+  plus parser fixtures (`v9-scope-parser`, `frozen-v9-scope-parser`, `v10-scope-parser`,
+  `no-scope-parser`, `drift-parser`); verified live against `examples/next-app` where
+  `eslint-config-next/parser@16.3.6` now reports `RESCUABLE` on the `.mjs` files with a
+  parity-verified in-place `wrapParserForESLint10` shim while `@typescript-eslint/parser@8.70.1`
+  measures `CLEAN` on `.ts`/`.tsx`.
+
 ## 1.6.0 - 2026-12-20
 
 - **Removed-API stack capture and verified rescue synthesis (`packages/cli/probe/probe.mjs`, `packages/cli/src/classify.ts`, `packages/cli/src/rescue.ts`, `packages/cli/src/probe-run.ts`).**

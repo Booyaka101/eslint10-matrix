@@ -21,11 +21,11 @@
     </picture>
   </a>
   &nbsp;
-  <a href="https://github.com/Booyaka101/eslint10-matrix/releases/tag/v1.6.0">
+  <a href="https://github.com/Booyaka101/eslint10-matrix/releases/tag/v1.7.0">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/assets/btn-3-dark.svg" />
       <source media="(prefers-color-scheme: light)" srcset=".github/assets/btn-3-light.svg" />
-      <img alt="Release v1.6.0" src=".github/assets/btn-3-light.svg" height="34" />
+      <img alt="Release v1.7.0" src=".github/assets/btn-3-light.svg" height="34" />
     </picture>
   </a>
 </p>
@@ -416,7 +416,7 @@ When a plugin is not in package.json, both commands now look in the shared confi
 ```
 $ cd examples/next-app && npx eslint10-matrix scan
 
-ESLint 10.10.0 readiness for next-app (6 plugins)
+ESLint 10.10.0 readiness for next-app (6 plugins, 2 parsers)
 executed here against your installed versions on 7 files, baseline eslint 9.39.5
 
 RESCUABLE (2)  crashes as published, verified clean when wrapped with @eslint/compat
@@ -424,7 +424,7 @@ RESCUABLE (2)  crashes as published, verified clean when wrapped with @eslint/co
 
   eslint-plugin-import@2.32.0 (via eslint-config-next@16.3.6)  3 rules crash on 10.10.0, all recover wrapped in fixupPluginRules()
     import/no-default-export crashed on app\layout.tsx: Error while loading rule 'import/no-default-expo… (6 more files)
-    measured with eslint 10.10.0, @typescript-eslint/parser 8.70.1, +2 more, node 22.18.0, npm 10.9.3
+    measured with eslint 10.10.0, @typescript-eslint/parser 8.70.1, +2 more, node 22.23.2, npm 10.9.8
 
     import { fixupConfigRules } from '@eslint/compat';
     import eslintConfigNext from 'eslint-config-next';
@@ -438,7 +438,7 @@ RESCUABLE (2)  crashes as published, verified clean when wrapped with @eslint/co
 
   eslint-plugin-react@7.37.5 (via eslint-config-next@16.3.6)  37 rules crash on 10.10.0, all recover wrapped in fixupPluginRules()
     react/boolean-prop-naming crashed on app\layout.tsx: Error while loading rule 'react/boolean-prop-na… (6 more files)
-    measured with eslint 10.10.0, @typescript-eslint/parser 8.70.1, +2 more, node 22.18.0, npm 10.9.3
+    measured with eslint 10.10.0, @typescript-eslint/parser 8.70.1, +2 more, node 22.23.2, npm 10.9.8
     the eslint-config-next wrap above covers it
 
 SAFE TO FORCE (2)  declared below ^10, verified clean on 10.10.0 with all rules enabled
@@ -461,14 +461,39 @@ CLEAN (2)  already declares ^10
   @typescript-eslint/eslint-plugin@8.70.1 (via eslint-config-next@16.3.6)
   eslint-plugin-react-hooks@7.1.1 (via eslint-config-next@16.3.6)
 
-eslint-config-next sets its own parser (eslint-config-next/parser) for **/*.{js,jsx,mjs,ts,tsx,mts,cts}; eslint10-matrix measures plugins, not parsers, so nothing here says it runs on ESLint 10
+PARSERS (2)
+  @typescript-eslint/parser@8.70.1 (via eslint-config-next@16.3.6)  CLEAN  verified clean on 10.10.0
+    measured with eslint 10.10.0, @typescript-eslint/parser 8.70.1, typescript 5.9.3, node 22.23.2, npm 10.9.8
+  eslint-config-next/parser@16.3.6 (via eslint-config-next@16.3.6)  RESCUABLE  scopeManager.addGlobals is not a function; verified clean via wrapParserForESLint10() (parity checked vs 9.39.5)
+    crashed on eslint.config.mjs: scopeManager.addGlobals is not a function (1 more file)
+    measured with eslint 10.10.0, eslint-config-next 16.3.6, next 16.3.6, typescript 5.9.3, node 22.23.2, npm 10.9.8
 
-2 of 6 plugins block the upgrade to ESLint 10.10.0 (2 of them rescuable with @eslint/compat).
+    import eslintConfigNext from 'eslint-config-next';
+    // ...verified wrapParserForESLint10(parser) helper...
+    export default [
+      // Wrap eslint-config-next/parser in-place so other parser blocks and parserOptions stay intact
+      ...eslintConfigNext.map((block) =>
+        block.languageOptions?.parser?.meta?.name === 'eslint-config-next/parser'
+          ? {
+              ...block,
+              languageOptions: {
+                ...block.languageOptions,
+                parser: wrapParserForESLint10(block.languageOptions.parser),
+              },
+            }
+          : block
+      ),
+      // ...the rest of your config
+    ];
+
+2 of 6 plugins block the upgrade to ESLint 10.10.0 (2 of them rescuable with @eslint/compat). Plus 1 rescuable parser.
 ```
 
 The snippet is different from the one a direct plugin gets. eslint-config-next registers `react` itself, and flat config will not let you register it a second time: adding `plugins: { react: fixupPluginRules(react) }` beside `...nextVitals` stops ESLint 10 with `Cannot redefine plugin "react"`. `fixupConfigRules` goes round the whole config instead and wraps every plugin inside it, so one wrap covers both rows. In an app that imports `eslint-config-next/core-web-vitals`, wrap that import.
 
-That last note is about a real crash. eslint-config-next parses every JavaScript and TypeScript file with a Babel parser that Next bundles, and on ESLint 10.10.0 that parser crashes on `.js`, `.jsx` and `.mjs` files with `scopeManager.addGlobals is not a function`, whatever you do to the plugins. Every Next app has a `next.config.mjs`. Wrapped as above, this app lints its `.tsx` files clean on ESLint 10 and still crashes on the config file. Pointing those extensions back at ESLint's own parser gets the whole app through on 10.10.0 (`npm install --save-dev @eslint/compat espree`):
+In `scan`, custom parsers configured in `languageOptions.parser` (direct project parsers like `@babel/eslint-parser` or `vue-eslint-parser`, and shared-config parsers like `eslint-config-next/parser`) are executed against ESLint 9 and ESLint 10 with `no-undef` and standard globals (`console`, `window`, `process`), excluding built-in `espree`. When a parser returns an ESLint 9 `ScopeManager` without `addGlobals(names)`, `scan` synthesizes `wrapParserForESLint10(parser)` (with a `Proxy` fallback for frozen `ScopeManager` instances), re-runs ESLint 10 closed-loop, confirms zero crashes and zero `SILENT_DRIFT` against ESLint 9 `no-undef` diagnostics, and prints the verified copy-paste wrapper under `PARSERS`. Any parser classified `BLOCKED` or `SILENT-DRIFT` fails `scan --ci` (exit 1, `ready: false` in `--json`).
+
+`check` reads the published plugin board without executing parsers locally, so it still prints a note naming shared-config parsers it did not measure. If you prefer to point `.js`/`.jsx`/`.mjs` files back at ESLint's built-in `espree` parser instead of wrapping `eslint-config-next/parser`, that still works too (`npm install --save-dev @eslint/compat espree`):
 
 ```js
 import { fixupConfigRules } from '@eslint/compat';
@@ -483,8 +508,6 @@ const eslintConfig = [
 
 export default eslintConfig;
 ```
-
-That was checked by hand against this app's own files, not by the tool. The tool measures plugins, so it says the parser is there and leaves the verdict on it to you.
 
 Some edges:
 
@@ -597,9 +620,9 @@ eslint10-matrix diff [a] <b>     what changed between two boards, and why. Each 
 
 | flag | applies to | effect |
 | --- | --- | --- |
-| `--ci` | all | `check` and `scan`: exit 1 when any plugin is BLOCKED, RESCUABLE or PARTIAL-RESCUE. `diff`: exit 1 when a change has no recorded cause, or a row left the board. Without it the command always exits 0. |
+| `--ci` | all | `check` and `scan`: exit 1 when any plugin is BLOCKED, SILENT_DRIFT, RESCUABLE or PARTIAL-RESCUE, or when any configured parser in `scan` is BLOCKED or SILENT-DRIFT. `diff`: exit 1 when a change has no recorded cause, or a row left the board. Without it the command always exits 0. |
 | `--color` | all | force ANSI colour when the output is not a terminal |
-| `--json` | all | machine-readable output. `check` and `scan` include the `overrides` object; `diff` prints both board summaries, every change and the counts. |
+| `--json` | all | machine-readable output. `check` and `scan` include the `overrides` object (`scan` also includes `parserResults`); `diff` prints both board summaries, every change and the counts. |
 | `--no-cache` | `check`, `scan` | never read or write `~/.cache/eslint10-matrix`. `diff` never touches the cache at all: it compares the two boards you named, so a board it cannot fetch is an error rather than a silent fall back to the last one `check` saw. |
 | `--no-color` | all | disable ANSI colour |
 | `--plugins <a,b>` | `check`, `scan` | skip config resolution and use these package names. The way past a config this tool cannot read, at the cost of the config's `ignores` and `settings`. |
@@ -651,7 +674,7 @@ Each entry may carry `settings`, `parser` and `extraDeps`, the same configuratio
 - **Two ESLint versions**, the current `latest` (10.17.0 in the committed nightly board; `10.10.0` in the CLI default noted above) and the current `maintenance` (9.39.5). No sweep across the earlier 10.x minors. `scan --eslint <version>` measures a different 10.x release if you need one.
 - **Flat config only.** ESLint 10 removed eslintrc, so a repo still on `.eslintrc` has a bigger migration than this tool measures.
 - **Shared configs are followed two levels down and no further.** A plugin that arrives through a config you depend on, or through a config that config depends on, is attributed and measured. A config named like one (`eslint-config-*`, `@scope/eslint-config*`, `typescript-eslint`) is trusted to register what it depends on. Any other package, such as neostandard, only gets a plugin whose object or `meta.name` ties it there, so an older plugin with no `meta.name` that such a package wraps or copies stays in UNKNOWN. So does one three configs deep. Pass `--plugins` with the package names to measure them anyway. Yarn PnP has no `node_modules` to follow, so there these stay UNKNOWN as before.
-- **Parsers are not measured.** `scan` parses with `@typescript-eslint/parser` when the repo has TypeScript and with ESLint's own parser otherwise, never with the parser your config sets. When a shared config brings its own parser, the report says so, and if no plugin blocks, the last line says the parser is not measured instead of `Nothing blocks`. eslint-config-next's crashes ESLint 10.10.0 on `.js`, `.jsx` and `.mjs` files, and no verdict here reflects that.
+- **Parsers in `check` vs `scan`.** `scan` now executes every custom `languageOptions.parser` configured in your flat config (direct parsers and shared-config parsers, excluding `espree`), classifies them (`CLEAN`, `RESCUABLE`, `SILENT-DRIFT`, `BLOCKED`), and verifies `ScopeManager#addGlobals` rescue shims closed-loop against ESLint 9 `no-undef` parity. `check` reads the published nightly plugin board without executing parsers locally, so shared-config parsers remain noted as unmeasured in `check`.
 - **Rules that exist only inside a plugin's exported flat config**, with no top-level `rules` map, are recorded as a config prerequisite rather than linted, so such a plugin reads as clean and never reaches the rescue pass.
 - **A config that default-exports a function** is resolved by the ESLint CLI, not by this tool. Export the array, or pass `--plugins` with the package names.
 - **One config per `scan`.** Workspaces are detected and reported, not walked.
@@ -665,7 +688,7 @@ Each entry may carry `settings`, `parser` and `extraDeps`, the same configuratio
 npm ci
 npm run build                                    # both packages
 npm run lint                                     # this repo lints itself, on ESLint 10
-npm test                                         # 271 tests, vitest (build first: the end-to-end tests drive the built CLI)
+npm test                                         # 328 tests, vitest (build first: the end-to-end tests drive the built CLI)
 node packages/runner/dist/run.js --only eslint-plugin-react   # one plugin
 node packages/runner/dist/run.js                 # full pass, ~4 minutes at concurrency 6
 node site/build.mjs --in matrix.json --out site/dist
