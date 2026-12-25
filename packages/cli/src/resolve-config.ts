@@ -1,7 +1,7 @@
 import { readFile, realpath } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { findUp } from './find-up.js';
 import { findInstalledManifest, readInstalled, readJsonFile } from './installed.js';
 
@@ -44,6 +44,29 @@ export interface ResolvedConfig {
   notes: string[];
   /** Parsers a shared config sets, which run on ESLint 10 unmeasured. */
   parsers: string[];
+  /** Custom `languageOptions.parser` targets resolved from the flat config, excluding espree. */
+  parserTargets: ResolvedParser[];
+  /**
+   * Ordered flat-config blocks that set `languageOptions.parser`, used to apply
+   * ESLint's last-matching-block-wins precedence when attributing files to parsers.
+   */
+  parserBlocks?: ParserBlock[];
+}
+
+export interface ParserBlock {
+  /** Resolved parser specifier, or null when this block sets built-in espree or an unresolvable parser. */
+  specifier: string | null;
+  files: string[];
+}
+
+export interface ResolvedParser {
+  name: string;
+  specifier: string;
+  files: string[];
+  via?: SharedConfigSource;
+  resolveFromDir: string;
+  /** JSON-safe `languageOptions.parserOptions` from the flat config block (e.g. `requireConfigFile: false`). */
+  parserOptions?: Record<string, unknown>;
 }
 
 export interface SharedConfigSource {
@@ -128,6 +151,16 @@ export function looksLikeSharedConfig(name: string): boolean {
   return name === 'typescript-eslint' || /^(@[^/]+\/)?eslint-config(-|$)/.test(name);
 }
 
+/** Package root of a bare specifier: `@scope/pkg/sub` -> `@scope/pkg`, `pkg/sub` -> `pkg`. */
+export function packageRoot(specifier: string): string {
+  const parts = specifier.split('/');
+  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]!;
+}
+
+function looksLikeParserPackage(name: string): boolean {
+  return name.includes('parser') || name === 'typescript-eslint';
+}
+
 /** `x` -> eslint-plugin-x, `@scope/x` -> @scope/eslint-plugin-x, `@scope` -> @scope/eslint-plugin. */
 export function conventionalPackageNames(configKey: string): string[] {
   if (configKey.startsWith('@')) {
@@ -143,12 +176,42 @@ export function conventionalPackageNames(configKey: string): string[] {
 /** Carry no semantics of their own, so a block holding only these plus `ignores` is still a global ignore. */
 const CONFIG_META_KEYS = new Set(['name', 'basePath']);
 
+interface CollectedParser {
+  mod: unknown;
+  metaName: string | null;
+  files: string[];
+  unscoped: boolean;
+  parserOptions?: Record<string, unknown>;
+}
+
+interface RawParserBlock {
+  mod: unknown;
+  metaName: string | null;
+  files: string[];
+}
+
 interface ConfigContents {
   plugins: Map<string, unknown>;
   ignores: string[];
   settings: Record<string, unknown>;
   /** Parser meta.name to the `files` of the first block that sets it. */
   parsers: Map<string, string[]>;
+  /** Every custom parser object encountered across flat-config blocks. */
+  parserEntries: CollectedParser[];
+  /** Ordered list of flat-config blocks that specify `languageOptions.parser`. */
+  rawParserBlocks: RawParserBlock[];
+}
+
+function mergeFileGlobs(target: { files: string[]; unscoped?: boolean }, incoming: readonly string[], hasFiles: boolean): void {
+  if (!hasFiles) {
+    target.unscoped = true;
+    target.files = [];
+    return;
+  }
+  if (target.unscoped) return;
+  for (const pattern of incoming) {
+    if (!target.files.includes(pattern)) target.files.push(pattern);
+  }
 }
 
 /** Walks arrays, nested arrays and single objects; flat config permits all three. */
@@ -165,7 +228,10 @@ function collectPluginEntries(value: unknown, out: ConfigContents, depth = 0): v
     settings?: unknown;
     basePath?: unknown;
     files?: unknown;
-    languageOptions?: { parser?: { meta?: { name?: unknown } } };
+    languageOptions?: {
+      parser?: { meta?: { name?: unknown }; parse?: unknown; parseForESLint?: unknown };
+      parserOptions?: unknown;
+    };
   };
   if (entry.plugins && typeof entry.plugins === 'object' && !Array.isArray(entry.plugins)) {
     for (const [key, mod] of Object.entries(entry.plugins as Record<string, unknown>)) {
@@ -185,30 +251,82 @@ function collectPluginEntries(value: unknown, out: ConfigContents, depth = 0): v
       if (!out.ignores.includes(scoped)) out.ignores.push(scoped);
     }
   }
-  const parser = entry.languageOptions?.parser?.meta?.name;
+  const parserObj = entry.languageOptions?.parser;
+  const parser = parserObj?.meta?.name;
+  const blockFiles = Array.isArray(entry.files) ? entry.files.filter((f): f is string => typeof f === 'string') : [];
   if (typeof parser === 'string' && !out.parsers.has(parser)) {
-    out.parsers.set(parser, Array.isArray(entry.files) ? entry.files.filter((f) => typeof f === 'string') : []);
+    out.parsers.set(parser, blockFiles);
+  }
+  if (
+    parserObj &&
+    typeof parserObj === 'object' &&
+    (typeof parserObj.parseForESLint === 'function' || typeof parserObj.parse === 'function')
+  ) {
+    const metaName = typeof parser === 'string' && parser.trim().length > 0 ? parser.trim() : null;
+    const hasFiles = Array.isArray(entry.files);
+    const rawOpts = entry.languageOptions?.parserOptions;
+    const safeOpts =
+      rawOpts && typeof rawOpts === 'object' && !Array.isArray(rawOpts)
+        ? (jsonSafe(rawOpts) as Record<string, unknown>)
+        : undefined;
+    const existing = out.parserEntries.find(
+      (item) => item.mod === parserObj || (metaName !== null && item.metaName === metaName)
+    );
+    out.rawParserBlocks.push({
+      mod: parserObj,
+      metaName,
+      files: hasFiles ? [...new Set(blockFiles)] : [],
+    });
+    if (existing) {
+      mergeFileGlobs(existing, blockFiles, hasFiles);
+      if (safeOpts && Object.keys(safeOpts).length > 0) {
+        existing.parserOptions = { ...(existing.parserOptions ?? {}), ...safeOpts };
+      }
+    } else {
+      out.parserEntries.push({
+        mod: parserObj,
+        metaName,
+        files: hasFiles ? [...new Set(blockFiles)] : [],
+        unscoped: !hasFiles,
+        ...(safeOpts && Object.keys(safeOpts).length > 0 ? { parserOptions: safeOpts } : {}),
+      });
+    }
   }
   if (entry.settings && typeof entry.settings === 'object') {
     Object.assign(out.settings, jsonSafe(entry.settings) as Record<string, unknown>);
   }
 }
 
+function isCallableParserObject(value: object): boolean {
+  const rec = value as Record<string, unknown>;
+  return typeof rec.parseForESLint === 'function' || typeof rec.parse === 'function';
+}
+
 /**
- * Settings travel to the probe as JSON, and real configs put functions and
- * regexes in there. Dropping those is better than failing the whole scan, and
- * the settings that matter for compatibility (react.version and friends) are
- * plain data.
+ * Settings and parserOptions travel to the probe as JSON, and real configs put
+ * functions, sub-parser objects (e.g. vue-eslint-parser's `parserOptions.parser`),
+ * and regexes in there. Dropping non-JSON values cleanly prevents hollow objects
+ * or `null` array holes from crashing the parser in the probe.
  */
 function jsonSafe(value: unknown, depth = 0): unknown {
   if (value === null || depth > 6) return null;
-  if (Array.isArray(value)) return value.map((item) => jsonSafe(item, depth + 1));
+  if (Array.isArray(value)) {
+    return value.map((item) => jsonSafe(item, depth + 1)).filter((item) => item !== undefined);
+  }
   if (typeof value === 'object') {
+    if (value instanceof RegExp || value instanceof Date || value instanceof Map || value instanceof Set) {
+      return undefined;
+    }
+    if (isCallableParserObject(value)) return undefined;
     const out: Record<string, unknown> = {};
+    let hadEntries = false;
     for (const [key, item] of Object.entries(value)) {
+      hadEntries = true;
       const safe = jsonSafe(item, depth + 1);
       if (safe !== undefined) out[key] = safe;
     }
+    // If every property was stripped (e.g. `{ ts: tseslint.parser }`), drop the hollow wrapper.
+    if (hadEntries && Object.keys(out).length === 0) return undefined;
     return out;
   }
   return ['string', 'number', 'boolean'].includes(typeof value) ? value : undefined;
@@ -311,6 +429,140 @@ async function resolveFrom(specifier: string, fromDir: string): Promise<string> 
   // Real path, as the config itself is imported: under an 8.3 short name the
   // same file would otherwise load as a second module and fail the identity check.
   return pathToFileURL(await realpath(require.resolve(specifier))).href;
+}
+
+async function canResolveFrom(specifier: string, fromDir: string): Promise<boolean> {
+  try {
+    await resolveFrom(specifier, fromDir);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function candidateParserSpecifiers(metaName: string | null): string[] {
+  if (!metaName || metaName.startsWith('.') || metaName.startsWith('/') || metaName.startsWith('file:') || isAbsolute(metaName)) {
+    return [];
+  }
+  const out = [metaName];
+  // @typescript-eslint/parser declares meta.name 'typescript-eslint/parser' without the leading @.
+  if (!metaName.startsWith('@') && metaName.includes('/')) out.push(`@${metaName}`);
+  return out;
+}
+
+async function isEspreeParser(metaName: string | null, mod: unknown, projectDir: string): Promise<boolean> {
+  if (metaName && packageRoot(metaName).toLowerCase() === 'espree') return true;
+  return isLoadedFrom('espree', projectDir, mod);
+}
+
+async function matchParserInScope(
+  entry: CollectedParser,
+  deps: Record<string, string>,
+  fromDir: string,
+  ownerPkg?: string
+): Promise<{ name: string; specifier: string } | null> {
+  const inScope = candidateParserSpecifiers(entry.metaName).filter((cand) => {
+    const root = packageRoot(cand);
+    return root.toLowerCase() !== 'espree' && (Boolean(deps[root]) || Boolean(ownerPkg && root === ownerPkg));
+  });
+  // Prefer exact module identity before falling back to specifier resolution.
+  for (const cand of inScope) {
+    if (await isLoadedFrom(cand, fromDir, entry.mod)) return { name: cand, specifier: cand };
+  }
+  for (const dep of Object.keys(deps).filter(looksLikeParserPackage)) {
+    if (dep === 'espree') continue;
+    if (await isLoadedFrom(dep, fromDir, entry.mod)) return { name: dep, specifier: dep };
+  }
+  for (const cand of inScope) {
+    if (await canResolveFrom(cand, fromDir)) return { name: cand, specifier: cand };
+  }
+  return null;
+}
+
+async function resolveLocalParser(metaName: string | null, projectDir: string): Promise<string | null> {
+  if (!metaName) return null;
+  if (metaName.startsWith('file:')) {
+    try {
+      const filePath = fileURLToPath(metaName);
+      return existsSync(filePath) ? pathToFileURL(await realpath(filePath)).href : null;
+    } catch {
+      return null;
+    }
+  }
+  if (metaName.startsWith('.') || metaName.startsWith('/') || isAbsolute(metaName)) {
+    const resolved = resolve(projectDir, metaName);
+    if (existsSync(resolved)) return pathToFileURL(await realpath(resolved)).href;
+  }
+  return null;
+}
+
+async function resolveParserTarget(
+  entry: CollectedParser,
+  deps: Record<string, string>,
+  projectDir: string,
+  getShared: () => Promise<{ sources: SharedSource[]; missing: string[] }>
+): Promise<ResolvedParser | null> {
+  if (await isEspreeParser(entry.metaName, entry.mod, projectDir)) return null;
+
+  const metaRoot = entry.metaName ? packageRoot(entry.metaName) : null;
+  // Exclude typescript-eslint: @typescript-eslint/parser declares meta.name
+  // 'typescript-eslint/parser', so a direct project install must be checked first.
+  const isSharedSubpath = Boolean(
+    entry.metaName &&
+      metaRoot &&
+      entry.metaName !== metaRoot &&
+      metaRoot !== 'typescript-eslint' &&
+      looksLikeSharedConfig(metaRoot)
+  );
+
+  const withOpts = (base: ResolvedParser): ResolvedParser =>
+    entry.parserOptions ? { ...base, parserOptions: entry.parserOptions } : base;
+
+  // Direct project parser (e.g. @babel/eslint-parser, vue-eslint-parser),
+  // unless it is a subpath of a shared config like eslint-config-next/parser.
+  if (!isSharedSubpath) {
+    const direct = await matchParserInScope(entry, deps, projectDir);
+    if (direct) {
+      return withOpts({ name: direct.name, specifier: direct.specifier, files: entry.files, resolveFromDir: projectDir });
+    }
+  }
+
+  // Parser bundled inside or brought by a shared config.
+  const shared = await getShared();
+  for (const source of shared.sources) {
+    const match = await matchParserInScope(entry, source.from.deps, source.from.dir, source.from.name);
+    if (match) {
+      return withOpts({
+        name: match.name,
+        specifier: match.specifier,
+        files: entry.files,
+        via: await viaSource(source, projectDir),
+        resolveFromDir: source.from.dir,
+      });
+    }
+  }
+
+  // Local file parser referenced by relative/absolute path or file URL in meta.name.
+  const localUrl = await resolveLocalParser(entry.metaName, projectDir);
+  if (localUrl) {
+    return withOpts({
+      name: entry.metaName!,
+      specifier: localUrl,
+      files: entry.files,
+      resolveFromDir: projectDir,
+    });
+  }
+
+  // Bare package specifier resolvable from projectDir even when hoisted outside package.json.
+  for (const cand of candidateParserSpecifiers(entry.metaName)) {
+    const root = packageRoot(cand);
+    if (root.toLowerCase() === 'espree') continue;
+    if (await canResolveFrom(cand, projectDir)) {
+      return withOpts({ name: cand, specifier: cand, files: entry.files, resolveFromDir: projectDir });
+    }
+  }
+
+  return null;
 }
 
 interface SharedConfig {
@@ -418,7 +670,14 @@ export async function resolveConfig(startDir: string): Promise<ResolvedConfig> {
     );
   }
 
-  const contents: ConfigContents = { plugins: new Map(), ignores: [], settings: {}, parsers: new Map() };
+  const contents: ConfigContents = {
+    plugins: new Map(),
+    ignores: [],
+    settings: {},
+    parsers: new Map(),
+    parserEntries: [],
+    rawParserBlocks: [],
+  };
   collectPluginEntries(exported, contents);
 
   const plugins: string[] = [];
@@ -498,6 +757,35 @@ export async function resolveConfig(startDir: string): Promise<ResolvedConfig> {
     notes.push(`${config} sets its own parser (${parser})${scope}; eslint10-matrix measures plugins, not parsers, so nothing here says it runs on ESLint 10`);
   }
 
+  const getShared = async () => {
+    shared ??= await sharedSources(deps, projectDir);
+    return shared;
+  };
+  const parserTargetsBySpec = new Map<string, ResolvedParser>();
+  const resolvedSpecByMod = new Map<unknown, string | null>();
+  const resolvedSpecByMeta = new Map<string, string | null>();
+  for (const entry of contents.parserEntries) {
+    const resolved = await resolveParserTarget(entry, deps, projectDir, getShared);
+    resolvedSpecByMod.set(entry.mod, resolved?.specifier ?? null);
+    if (entry.metaName) resolvedSpecByMeta.set(entry.metaName, resolved?.specifier ?? null);
+    if (!resolved) continue;
+    const prev = parserTargetsBySpec.get(resolved.specifier);
+    if (prev) {
+      mergeFileGlobs(prev, resolved.files, resolved.files.length > 0);
+      if (resolved.parserOptions) {
+        prev.parserOptions = { ...(prev.parserOptions ?? {}), ...resolved.parserOptions };
+      }
+    } else {
+      parserTargetsBySpec.set(resolved.specifier, resolved);
+    }
+  }
+  const parserTargets = [...parserTargetsBySpec.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const parserBlocks: ParserBlock[] = contents.rawParserBlocks.map((block) => ({
+    specifier:
+      resolvedSpecByMod.get(block.mod) ?? (block.metaName ? resolvedSpecByMeta.get(block.metaName) ?? null : null),
+    files: block.files,
+  }));
+
   return {
     configPath,
     projectDir,
@@ -510,6 +798,8 @@ export async function resolveConfig(startDir: string): Promise<ResolvedConfig> {
     unknownReasons,
     notes,
     parsers,
+    parserTargets,
+    ...(parserBlocks.length > 0 ? { parserBlocks } : {}),
   };
 }
 

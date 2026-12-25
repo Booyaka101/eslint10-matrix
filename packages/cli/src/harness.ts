@@ -1,4 +1,5 @@
 import type { CrashingRule, HarnessFinding, HarnessRule, PluginRunResult } from './matrix.js';
+import { packageRoot } from './resolve-config.js';
 
 /**
  * The fifth status exists because the first four can only ever say something
@@ -68,12 +69,6 @@ function missingPeer(name: string, ctx: HarnessContext): HarnessFinding {
       `install ${name} here, so the probe measures ${ctx.plugin} the way this repo runs it`
     ),
   };
-}
-
-/** `jest/package.json` needs `jest` installed; the subpath is not the dependency. */
-function packageRoot(specifier: string): string {
-  const parts = specifier.split('/');
-  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]!;
 }
 
 /**

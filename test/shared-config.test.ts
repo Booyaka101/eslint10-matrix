@@ -1,28 +1,20 @@
 import { cp, mkdir, readFile, realpath, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { measuredDrift } from '../packages/cli/src/env-drift.js';
-import { main } from '../packages/cli/src/index.js';
 import { resolveInstalled } from '../packages/cli/src/installed.js';
 import type { Matrix } from '../packages/cli/src/matrix.js';
 import { buildReport, renderReport } from '../packages/cli/src/report.js';
 import { resolveConfig } from '../packages/cli/src/resolve-config.js';
 import { sharedConfigSnippet } from '../packages/cli/src/snippet.js';
-import { tempDir as shortTempDir } from './fake-repo.js';
+import { runCli, tempDir as shortTempDir, writeFiles as write } from './fake-repo.js';
 
 /** Real path, since that is what `via.dir` reports and a Windows runner's temp dir is an 8.3 short name. */
 const tempDir = async (prefix: string) => realpath(await shortTempDir(prefix));
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'next-app');
 const NEXT = { config: 'eslint-config-next', configVersion: '16.3.6' };
-
-async function write(dir: string, files: Record<string, string>): Promise<void> {
-  for (const [name, text] of Object.entries(files)) {
-    await mkdir(dirname(join(dir, name)), { recursive: true });
-    await writeFile(join(dir, name), text);
-  }
-}
 
 /** The fixture in a scratch directory, with package.json edited by `edit`. */
 async function copyFixture(
@@ -39,28 +31,6 @@ async function copyFixture(
 
 const manifest = (deps: Record<string, string>) => JSON.stringify({ name: 'x', private: true, type: 'module', devDependencies: deps });
 const pkg = (name: string, version: string, extra: object = {}) => JSON.stringify({ name, version, main: 'index.js', ...extra });
-
-async function runCli(argv: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
-  let stdout = '';
-  let stderr = '';
-  const out = vi.spyOn(console, 'log').mockImplementation((...args) => {
-    stdout += `${args.join(' ')}\n`;
-  });
-  const err = vi.spyOn(console, 'error').mockImplementation((...args) => {
-    stderr += `${args.join(' ')}\n`;
-  });
-  const write = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
-    stdout += String(chunk);
-    return true;
-  });
-  try {
-    return { code: await main(argv), stdout, stderr };
-  } finally {
-    out.mockRestore();
-    err.mockRestore();
-    write.mockRestore();
-  }
-}
 
 describe('plugins that arrive through a shared config', () => {
   it('attributes every plugin eslint-config-next registers, with none left unknown', async () => {

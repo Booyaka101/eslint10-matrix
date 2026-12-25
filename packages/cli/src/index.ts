@@ -25,7 +25,9 @@ USAGE
 OPTIONS
   check and scan
   --ci                exit 1 when any plugin is BLOCKED, SILENT_DRIFT,
-                      RESCUABLE or PARTIAL-RESCUE (default: always exit 0)
+                      RESCUABLE or PARTIAL-RESCUE, or when any configured
+                      parser in scan is BLOCKED or SILENT-DRIFT
+                      (default: always exit 0)
   --color             force ANSI colour when the output is not a terminal
   --json              print machine-readable JSON instead of the human report
   --no-cache          never read or write anything under ~/.cache/eslint10-matrix
@@ -188,7 +190,18 @@ async function readVersion(): Promise<string> {
 }
 
 function blockingCount(report: Report): number {
-  return report.blocked.length + report.silentDrift.length + report.rescuable.length + report.partialRescue.length;
+  // Parsers fail `--ci` / `ready` on BLOCKED or SILENT-DRIFT; RESCUABLE parsers
+  // carry a closed-loop verified `wrapParserForESLint10` shim.
+  const blockingParsers = (report.parserResults ?? []).filter(
+    (p) => p.verdict === 'blocked' || p.verdict === 'silent-drift'
+  ).length;
+  return (
+    report.blocked.length +
+    report.silentDrift.length +
+    report.rescuable.length +
+    report.partialRescue.length +
+    blockingParsers
+  );
 }
 
 function jsonReport(report: Report, source: string, stale?: string, comparison?: DiffResult): string {
@@ -223,6 +236,7 @@ function jsonReport(report: Report, source: string, stale?: string, comparison?:
       unknown: report.unknown,
       overrides: report.overrides,
       ...(report.measuredDrift ? { measuredDrift: report.measuredDrift } : {}),
+      ...(report.parserResults !== undefined ? { parserResults: report.parserResults } : {}),
       notes: report.notes,
       ...(comparison ? { comparison } : {}),
     },
@@ -297,6 +311,7 @@ async function commandScan(opts: Options): Promise<number> {
     measured: { files: result.files, baseline: result.baseline },
     notes: result.notes,
     parsers: result.parsers,
+    parserResults: result.parserResults,
   });
 
   // json is one document, so the board has to be in hand before anything is

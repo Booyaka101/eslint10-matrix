@@ -1,4 +1,4 @@
-import type { PluginRow, RescueResult } from './matrix.js';
+import type { PluginRow, RescueResult, VerifiedRescueArtifact } from './matrix.js';
 
 /**
  * ESLint's own convention: eslint-plugin-x is referenced as `x`,
@@ -41,15 +41,15 @@ function propertyAccess(key: string): string {
   return /^[A-Za-z_$][\w$]*$/.test(key) ? `.${key}` : `['${key}']`;
 }
 
-/** `jsx-a11y` -> jsxA11y, `@typescript-eslint` -> typescriptEslint, `import` -> pluginImport. */
+/** `jsx-a11y` -> jsxA11y, `@typescript-eslint` -> typescriptEslint, `import` -> pluginImport, `./v9-parser.mjs` -> v9Parser. */
 export function importBinding(namespace: string): string {
-  const camel = namespace
-    .replace(/^@/, '')
-    .split(/[/-]/)
+  const cleaned = namespace.replace(/^@/, '').replace(/\.[cm]?js$/i, '');
+  const camel = cleaned
+    .split(/[^a-zA-Z0-9_$]+/)
     .filter(Boolean)
     .map((part, i) => (i === 0 ? part : part[0]!.toUpperCase() + part.slice(1)))
     .join('');
-  if (/^[a-zA-Z_$]/.test(camel) && !RESERVED.has(camel)) return camel;
+  if (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(camel) && !RESERVED.has(camel)) return camel;
   return `plugin${camel.charAt(0).toUpperCase()}${camel.slice(1)}`;
 }
 
@@ -131,6 +131,78 @@ export function sharedConfigSnippet(
     `  ...fixupConfigRules(${spread}),`,
     '  // ...the rest of your config',
     ...(residual.length > 0 ? ['  {', ...residual, '  },'] : []),
+    '];',
+    '',
+  ].join('\n');
+}
+
+/**
+ * Copy-pasteable `eslint.config.js` wrapper snippet for a parser verified clean
+ * under `wrapParserForESLint10(parser)`. Embeds the verified helper directly so
+ * the block works as a single paste without creating an extra file.
+ *
+ * For shared-config parsers (`via` present), maps over the shared config array
+ * in-place so overlapping parser blocks (like `eslint-config-next`'s
+ * `@typescript-eslint/parser` on `.ts`/`.tsx`) and `parserOptions` stay intact.
+ */
+export function parserRescueSnippet(
+  parser: {
+    name: string;
+    specifier: string;
+    files: string[];
+    via?: { config: string; spread?: 'call' | `configs.${string}` };
+  },
+  artifact: VerifiedRescueArtifact
+): string {
+  const helperBody = artifact.content.replace(/\nexport default wrapParserForESLint10;\s*$/m, '').trimEnd();
+
+  if (parser.via) {
+    const configBinding = importBinding(parser.via.config);
+    const expr =
+      parser.via.spread === 'call'
+        ? `${configBinding}({ /* your options */ })`
+        : parser.via.spread
+          ? `${configBinding}.configs${propertyAccess(parser.via.spread.slice('configs.'.length))}`
+          : configBinding;
+    return [
+      `import ${configBinding} from '${parser.via.config}';`,
+      '',
+      helperBody,
+      '',
+      'export default [',
+      `  // Wrap ${parser.name} in-place so other parser blocks and parserOptions stay intact`,
+      `  ...${expr}.map((block) =>`,
+      `    block.languageOptions?.parser?.meta?.name === '${parser.name}'`,
+      '      ? {',
+      '          ...block,',
+      '          languageOptions: {',
+      '            ...block.languageOptions,',
+      '            parser: wrapParserForESLint10(block.languageOptions.parser),',
+      '          },',
+      '        }',
+      '      : block',
+      '  ),',
+      '  // ...the rest of your config',
+      '];',
+      '',
+    ].join('\n');
+  }
+
+  const binding = importBinding(parser.name);
+  const importPath = parser.specifier.startsWith('file:') ? parser.name : parser.specifier;
+  const filesLine =
+    parser.files.length > 0 ? [`    files: [${parser.files.map((f) => `'${f}'`).join(', ')}],`] : [];
+  return [
+    `import ${binding} from '${importPath}';`,
+    '',
+    helperBody,
+    '',
+    'export default [',
+    '  // ...the rest of your config',
+    '  {',
+    ...filesLine,
+    `    languageOptions: { parser: wrapParserForESLint10(${binding}) },`,
+    '  },',
     '];',
     '',
   ].join('\n');

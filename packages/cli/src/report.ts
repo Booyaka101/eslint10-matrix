@@ -1,7 +1,16 @@
 import { palette } from './colour.js';
 import { displayPath } from './display-path.js';
 import type { MeasuredDrift } from './env-drift.js';
-import type { HarnessRule, Matrix, MeasuredEnv, PluginRow, PluginRunResult, RescueResult } from './matrix.js';
+import type {
+  HarnessRule,
+  Matrix,
+  MeasuredEnv,
+  ParserScanResult,
+  ParserVerdict,
+  PluginRow,
+  PluginRunResult,
+  RescueResult,
+} from './matrix.js';
 import { rowFor } from './matrix.js';
 import { describeSilentDrift, SILENT_DRIFT } from './parity.js';
 import { satisfies } from './semver-lite.js';
@@ -62,6 +71,8 @@ export interface Report {
   notes: string[];
   /** Parsers a shared config sets, which nothing here measured. */
   parsers?: string[];
+  /** Measured custom parser results from `scan`. */
+  parserResults?: ParserScanResult[];
 }
 
 export interface Measured {
@@ -153,6 +164,64 @@ export function verdictFor(
   return { verdict: satisfies(versions.v10, row.declaredPeerRange) ? 'clean' : 'force', regressedRules: [] };
 }
 
+/** Classifies a measured custom parser into CLEAN, RESCUABLE, SILENT-DRIFT, or BLOCKED. */
+export function parserVerdictFor(
+  onNine: PluginRunResult | undefined,
+  onTen: PluginRunResult,
+  rescue: RescueResult | undefined,
+  versions: { v9: string; v10: string }
+): ParserVerdict {
+  if (onTen.status === 'silent-drift') return 'silent-drift';
+  if (regressionOnTen(onNine, onTen) !== null) {
+    if (
+      rescue?.attempted &&
+      rescue.eslintVersion === versions.v10 &&
+      rescue.verdict === 'rescuable' &&
+      rescue.artifact?.verified === true &&
+      !rescue.silentDrift
+    ) {
+      return 'rescuable';
+    }
+    return 'blocked';
+  }
+  if (onTen.silentDrift && onTen.silentDrift.driftedRules.length > 0) return 'silent-drift';
+  return 'clean';
+}
+
+export function describeParserVerdict(
+  verdict: ParserVerdict,
+  onTen: PluginRunResult,
+  rescue: RescueResult | undefined,
+  versions: { v9: string; v10: string }
+): string {
+  const firstCrash = onTen.crashingRules[0]?.message;
+  if (verdict === 'clean') {
+    const parseErrors = onTen.parseErrors ?? 0;
+    const lintedFiles = onTen.lintedFiles ?? 0;
+    if (lintedFiles > 0 && parseErrors >= lintedFiles) {
+      return `0 of ${lintedFiles} ${lintedFiles === 1 ? 'file' : 'files'} parsed (parse errors on both ${versions.v9} and ${versions.v10})`;
+    }
+    const preexisting =
+      onTen.status !== 'clean'
+        ? ` (its ${onTen.status} reproduces on ${versions.v9} too, so the upgrade is not what breaks it)`
+        : '';
+    return `verified clean on ${versions.v10}${preexisting}`;
+  }
+  if (verdict === 'rescuable') {
+    const cause = firstCrash ? `${firstCrash}; ` : '';
+    const baseline = rescue?.artifact?.baselineEslintVersion ?? versions.v9;
+    return `${cause}verified clean via wrapParserForESLint10() (parity checked vs ${baseline})`;
+  }
+  if (verdict === 'silent-drift') {
+    return onTen.silentDrift
+      ? describeSilentDrift(onTen.silentDrift)
+      : `${SILENT_DRIFT} on ${versions.v10}: no-undef diagnostics diverged from ${versions.v9}`;
+  }
+  if (onTen.status === 'load-fail') return `fails to load on ${versions.v10}${onTen.detail ? `: ${onTen.detail}` : ''}`;
+  if (onTen.status === 'install-fail') return `could not be installed alongside ${versions.v10}`;
+  return firstCrash ? `crashes on ${versions.v10}: ${firstCrash}` : `fails on ${versions.v10}`;
+}
+
 export function buildReport(
   matrix: Matrix,
   input: {
@@ -167,6 +236,7 @@ export function buildReport(
     measuredDrift?: MeasuredDrift[];
     notes?: string[];
     parsers?: string[];
+    parserResults?: ParserScanResult[];
   }
 ): Report {
   const { v9, v10 } = matrix.eslintVersions;
@@ -189,6 +259,7 @@ export function buildReport(
     ...(input.measuredDrift?.length ? { measuredDrift: input.measuredDrift } : {}),
     notes: input.notes ?? [],
     ...(input.parsers?.length ? { parsers: input.parsers } : {}),
+    ...(input.parserResults !== undefined ? { parserResults: input.parserResults } : {}),
   };
 
   for (const key of input.unknown) {
@@ -355,20 +426,52 @@ function budget(indent: number, used = 0): number {
   return Math.max(40, WIDTH - indent - used);
 }
 
+function formatCrashLocation(
+  crash: { file?: string; fileCount?: number; fileCountCapped?: boolean; message: string },
+  prefix: string,
+  indent: number
+): string | null {
+  if (!crash.file) return null;
+  const others = (crash.fileCount ?? 1) - 1;
+  const atLeast = crash.fileCountCapped ? 'at least ' : '';
+  const more = others > 0 ? ` (${atLeast}${others} more ${others === 1 ? 'file' : 'files'})` : '';
+  // The message is what gets clipped, never the file count: how much of the repo
+  // a crash breaks is the part a reader cannot reconstruct from anywhere else.
+  const head = `${prefix}crashed on ${crash.file}: `;
+  return `${head}${clip(crash.message, budget(indent, head.length + more.length))}${more}`;
+}
+
+function formatDriftSamples(
+  drifted: readonly { rule: string; baselineCount: number; targetCount: number; missing: readonly { file: string; line: number; message: string }[]; unexpected: readonly { file: string; line: number; message: string }[] }[],
+  prefix: string,
+  indent: number
+): string[] {
+  return drifted.slice(0, 5).map((ruleDrift) => {
+    const sample = ruleDrift.missing[0]
+      ? `missing at ${ruleDrift.missing[0].file}:${ruleDrift.missing[0].line}: ${ruleDrift.missing[0].message}`
+      : ruleDrift.unexpected[0]
+        ? `unexpected at ${ruleDrift.unexpected[0].file}:${ruleDrift.unexpected[0].line}: ${ruleDrift.unexpected[0].message}`
+        : 'diagnostic digest diverged';
+    return clip(`${prefix}${ruleDrift.rule}: ${ruleDrift.baselineCount} -> ${ruleDrift.targetCount} (${sample})`, budget(indent));
+  });
+}
+
+function indentBlock(text: string, spaces = '    '): string {
+  return text
+    .trimEnd()
+    .split('\n')
+    .map((line) => (line === '' ? '' : `${spaces}${line}`))
+    .join('\n');
+}
+
 /**
  * The file citation `scan` adds: the corpus board has no file to name, so this
  * is empty for a report built from the published matrix.
  */
 function crashEvidence(entry: Entry, indent: number): string | null {
   const crash = entry.result?.crashingRules.find((r) => r.file);
-  if (!crash?.file) return null;
-  const others = (crash.fileCount ?? 1) - 1;
-  const atLeast = crash.fileCountCapped ? 'at least ' : '';
-  const more = others > 0 ? ` (${atLeast}${others} more ${others === 1 ? 'file' : 'files'})` : '';
-  // The message is what gets clipped, never the file count: how much of the repo
-  // a rule breaks is the part a reader cannot reconstruct from anywhere else.
-  const head = `${pluginNamespace(entry.name)}/${crash.rule} crashed on ${crash.file}: `;
-  return `${head}${clip(crash.message, budget(indent, head.length + more.length))}${more}`;
+  if (!crash) return null;
+  return formatCrashLocation(crash, `${pluginNamespace(entry.name)}/${crash.rule} `, indent);
 }
 
 /**
@@ -394,8 +497,7 @@ export function describeMeasuredEnv(env: MeasuredEnv, max = Number.POSITIVE_INFI
  * Names drop out until it fits: a scoped parser and two long plugin names run
  * this past 170 columns, and it was the one note in the report nothing clipped.
  */
-function measuredNote(entry: Entry, indent: number): string | null {
-  const env = entry.result?.measuredWith;
+function measuredNoteFor(env: MeasuredEnv | undefined, indent: number): string | null {
   if (!env) return null;
   const room = budget(indent);
   for (let shown = 6; shown > 1; shown -= 1) {
@@ -403,6 +505,10 @@ function measuredNote(entry: Entry, indent: number): string | null {
     if (line.length <= room) return line;
   }
   return describeMeasuredEnv(env, 1);
+}
+
+function measuredNote(entry: Entry, indent: number): string | null {
+  return measuredNoteFor(entry.result?.measuredWith, indent);
 }
 
 /** The one-line "why this is still blocked" note under a BLOCKED plugin. */
@@ -444,12 +550,12 @@ function pad(text: string, width: number): string {
   return text.length >= width ? text : text + ' '.repeat(width - text.length);
 }
 
-function label(entry: Entry): string {
+function label(entry: Pick<Entry, 'name' | 'version' | 'via'>): string {
   return `${entry.version ? `${entry.name}@${entry.version}` : entry.name}${viaSuffix(entry)}`;
 }
 
 /** The package.json a reader searches will not name the plugin, so say what does. */
-function viaSuffix(entry: Entry): string {
+function viaSuffix(entry: Pick<Entry, 'via'>): string {
   if (!entry.via) return '';
   return ` (via ${entry.via.configVersion ? `${entry.via.config}@${entry.via.configVersion}` : entry.via.config})`;
 }
@@ -481,9 +587,16 @@ export function renderReport(report: Report, options: { color?: boolean } = {}):
     report.untested.length;
   const out: string[] = [];
   const plural = total === 1 ? 'plugin' : 'plugins';
+  const parserCount = report.parserResults?.length ?? 0;
+  const parserScope =
+    parserCount > 0
+      ? total === 0
+        ? `${parserCount} ${parserCount === 1 ? 'parser' : 'parsers'}`
+        : `${total} ${plural}, ${parserCount} ${parserCount === 1 ? 'parser' : 'parsers'}`
+      : `${total} ${plural}`;
 
   out.push('');
-  out.push(bold(`ESLint ${report.eslintVersions.v10} readiness for ${displayPath(report.projectDir)} (${total} ${plural})`));
+  out.push(bold(`ESLint ${report.eslintVersions.v10} readiness for ${displayPath(report.projectDir)} (${parserScope})`));
   out.push(
     dim(
       report.measured
@@ -521,14 +634,8 @@ export function renderReport(report: Report, options: { color?: boolean } = {}):
       out.push(`  ${pad(label(entry), width + 2)}${entry.reason}`);
       const indent = width + 4;
       const drifted = entry.result?.silentDrift?.driftedRules ?? [];
-      for (const ruleDrift of drifted.slice(0, 5)) {
-        const sample = ruleDrift.missing[0]
-          ? `missing at ${ruleDrift.missing[0].file}:${ruleDrift.missing[0].line}: ${ruleDrift.missing[0].message}`
-          : ruleDrift.unexpected[0]
-            ? `unexpected at ${ruleDrift.unexpected[0].file}:${ruleDrift.unexpected[0].line}: ${ruleDrift.unexpected[0].message}`
-            : 'diagnostic digest diverged';
-        const line = `${pluginNamespace(entry.name)}/${ruleDrift.rule}: ${ruleDrift.baselineCount} -> ${ruleDrift.targetCount} (${sample})`;
-        out.push(dim(`  ${' '.repeat(width + 2)}${clip(line, budget(indent))}`));
+      for (const line of formatDriftSamples(drifted, `${pluginNamespace(entry.name)}/`, indent)) {
+        out.push(dim(`  ${' '.repeat(width + 2)}${line}`));
       }
       const measured = measuredNote(entry, indent);
       if (measured) out.push(dim(`  ${' '.repeat(width + 2)}${measured}`));
@@ -555,13 +662,7 @@ export function renderReport(report: Report, options: { color?: boolean } = {}):
       }
       printed.add(entry.snippet!);
       out.push('');
-      out.push(
-        entry
-          .snippet!.trimEnd()
-          .split('\n')
-          .map((line) => (line === '' ? '' : `    ${line}`))
-          .join('\n')
-      );
+      out.push(indentBlock(entry.snippet!));
     }
     out.push('');
   }
@@ -627,6 +728,45 @@ export function renderReport(report: Report, options: { color?: boolean } = {}):
     out.push('');
   }
 
+  if (report.parserResults && report.parserResults.length > 0) {
+    out.push(bold(`PARSERS (${report.parserResults.length})`));
+    const badgeOf = (verdict: ParserVerdict): string => {
+      if (verdict === 'clean') return green(bold('CLEAN'));
+      if (verdict === 'rescuable') return yellow(bold('RESCUABLE'));
+      if (verdict === 'silent-drift') return red(bold('SILENT-DRIFT'));
+      return red(bold('BLOCKED'));
+    };
+    const v10 = report.eslintVersions.v10;
+    for (const parser of report.parserResults) {
+      const onTen = parser.results[v10];
+      out.push(`  ${label(parser)}  ${badgeOf(parser.verdict)}  ${parser.reason}`);
+      const crash = onTen?.crashingRules.find((r) => r.file);
+      const crashLine = crash ? formatCrashLocation(crash, '', 4) : null;
+      if (crashLine) out.push(dim(`    ${crashLine}`));
+      if (parser.verdict === 'silent-drift') {
+        for (const line of formatDriftSamples(onTen?.silentDrift?.driftedRules ?? [], '', 4)) {
+          out.push(dim(`    ${line}`));
+        }
+      }
+      if (parser.verdict === 'blocked' && parser.rescue) {
+        const rescueNote = parser.rescue.verificationRejectedReason
+          ? clip(`verified parser rescue rejected: ${parser.rescue.verificationRejectedReason}`, budget(4))
+          : !parser.rescue.attempted && parser.rescue.skipReason
+            ? clip(`parser rescue not attempted: ${parser.rescue.skipReason}`, budget(4))
+            : null;
+        if (rescueNote) out.push(dim(`    ${rescueNote}`));
+      }
+      const measured = measuredNoteFor(onTen?.measuredWith, 4);
+      if (measured) out.push(dim(`    ${measured}`));
+      if (parser.verdict === 'rescuable' && parser.snippet) {
+        out.push('');
+        out.push(indentBlock(parser.snippet));
+        out.push('');
+      }
+    }
+    if (out[out.length - 1] !== '') out.push('');
+  }
+
   if (report.measuredDrift?.length) {
     out.push(
       yellow(bold(`MEASURED DIFFERENTLY (${report.measuredDrift.length})`)) +
@@ -652,10 +792,28 @@ export function renderReport(report: Report, options: { color?: boolean } = {}):
 
   const blocking =
     report.blocked.length + report.silentDrift.length + report.rescuable.length + report.partialRescue.length;
-  if (blocking === 0 && report.parsers?.length) {
+  const parserResults = report.parserResults ?? [];
+  const blockingParsers = parserResults.filter((p) => p.verdict === 'blocked' || p.verdict === 'silent-drift');
+  const rescuableParsers = parserResults.filter((p) => p.verdict === 'rescuable');
+
+  if (blocking === 0 && blockingParsers.length > 0) {
+    const parserPlural = parserResults.length === 1 ? 'parser' : 'parsers';
+    const verb = blockingParsers.length === 1 ? 'blocks' : 'block';
+    out.push(
+      red(
+        `${blockingParsers.length} of ${parserResults.length} ${parserPlural} ${verb} the upgrade to ESLint ${report.eslintVersions.v10}.`
+      )
+    );
+  } else if (blocking === 0 && report.parsers?.length) {
     out.push(
       green(`No plugin blocks the upgrade to ESLint ${report.eslintVersions.v10}`) +
         `, but the ${report.parsers.join(' and ')} ${report.parsers.length === 1 ? 'parser is' : 'parsers are'} not measured.`
+    );
+  } else if (blocking === 0 && rescuableParsers.length > 0) {
+    const parserNoun = rescuableParsers.length === 1 ? 'parser is' : 'parsers are';
+    out.push(
+      green(`No plugin blocks the upgrade to ESLint ${report.eslintVersions.v10}`) +
+        `; ${rescuableParsers.length} ${parserNoun} rescuable with wrapParserForESLint10().`
     );
   } else if (blocking === 0) {
     out.push(green(`Nothing blocks the upgrade to ESLint ${report.eslintVersions.v10}.`));
@@ -675,8 +833,16 @@ export function renderReport(report: Report, options: { color?: boolean } = {}):
         : blocking === 1
           ? ' (rescuable with @eslint/compat)'
           : ` (${rescued} of them rescuable with @eslint/compat)`;
+    const parserParts: string[] = [];
+    if (blockingParsers.length > 0) {
+      parserParts.push(`${blockingParsers.length} blocking ${blockingParsers.length === 1 ? 'parser' : 'parsers'}`);
+    }
+    if (rescuableParsers.length > 0) {
+      parserParts.push(`${rescuableParsers.length} rescuable ${rescuableParsers.length === 1 ? 'parser' : 'parsers'}`);
+    }
+    const parserNote = parserParts.length > 0 ? ` Plus ${parserParts.join(' and ')}.` : '';
     out.push(
-      `${blocking} of ${total} ${plural} ${blocking === 1 ? 'blocks' : 'block'} the upgrade to ESLint ${report.eslintVersions.v10}${rescueNote}.`
+      `${blocking} of ${total} ${plural} ${blocking === 1 ? 'blocks' : 'block'} the upgrade to ESLint ${report.eslintVersions.v10}${rescueNote}.${parserNote}`
     );
   }
   out.push('');
