@@ -21,10 +21,12 @@ export interface ProbeResult {
   lintedFiles?: number;
   totalMessages?: number;
   parseErrors?: number;
+  firstParseError?: string;
   parserLoaded?: boolean;
   fixupFunction?: FixupFunction;
   fixupConfigKey?: string;
   ruleOutputs?: Record<string, RuleOutputRecord>;
+  fileDigests?: Record<string, string>;
   error?: { message: string; stack: string; callSite?: CrashCallSite } | null;
 }
 
@@ -83,6 +85,10 @@ function probeFacts(probe: ProbeResult | null, parserRequested: boolean): Partia
     ...(parserRequested ? { parserRequested: true } : {}),
     ...(parserRequested && probe?.parserLoaded !== undefined ? { parserLoaded: probe.parserLoaded } : {}),
     ...(probe?.parseErrors ? { parseErrors: probe.parseErrors, lintedFiles: probe.lintedFiles ?? 0 } : {}),
+    ...(!probe?.parseErrors && probe?.fileDigests !== undefined && probe.lintedFiles !== undefined
+      ? { lintedFiles: probe.lintedFiles }
+      : {}),
+    ...(probe?.firstParseError ? { detail: probe.firstParseError } : {}),
   };
 }
 
@@ -161,6 +167,7 @@ function classifyStatus(probe: ProbeResult | null, childStderr: string): PluginR
     ...fixup,
     ...(invalidRules.length > 0 ? { configInvalidRules: invalidRules } : {}),
     ...(probe.ruleOutputs !== undefined ? { ruleOutputs: probe.ruleOutputs } : {}),
+    ...(probe.fileDigests !== undefined ? { fileDigests: probe.fileDigests } : {}),
   };
 
   if (crashingRules.length > 0) {

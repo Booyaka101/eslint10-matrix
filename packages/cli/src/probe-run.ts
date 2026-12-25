@@ -11,9 +11,11 @@ import { cacheDir } from './matrix.js';
 import type { MeasuredEnv, PluginRunResult, RescueResult } from './matrix.js';
 import {
   applyUnifiedPatch,
+  buildParserShimCandidate,
   buildPatchPackageCandidate,
   buildShimCandidate,
   COMPAT_SPEC,
+  COMPAT_VERSION,
   deriveRescue,
   extractRemovedApiTargets,
   rescueEligibility,
@@ -31,6 +33,8 @@ const PROBE_TIMEOUT_MS = 6 * 60_000;
 const NPM_VERSION_TIMEOUT_MS = 30_000;
 
 export interface ProbePlan {
+  /** Probe execution mode: `'plugin'` (default) or `'parser'`. */
+  mode?: 'plugin' | 'parser';
   /** npm specs installed into the isolated environment, eslint included. */
   deps: string[];
   /** What the probe imports: a bare specifier or a file URL. */
@@ -38,6 +42,8 @@ export interface ProbePlan {
   namespace: string;
   settings?: Record<string, unknown> | null;
   parserSpecifier?: string | null;
+  /** Optional `languageOptions.parserOptions` forwarded to parser mode. */
+  parserOptions?: Record<string, unknown> | null;
   /** Directory the linted files are relative to. Defaults to the install dir. */
   cwd?: string;
   /** Paths to lint, relative to `cwd`. */
@@ -329,10 +335,12 @@ async function runProbe(
       join(runDir, 'probe-input.json'),
       JSON.stringify(
         {
+          ...(plan.mode ? { mode: plan.mode } : {}),
           specifier: plan.specifier,
           namespace: plan.namespace,
           settings: plan.settings ?? null,
           parserSpecifier: plan.parserSpecifier ?? null,
+          ...(plan.parserOptions ? { parserOptions: plan.parserOptions } : {}),
           cwd: plan.cwd ?? dir,
           files: plan.files,
           recordFiles: plan.recordFiles ?? false,
@@ -411,15 +419,56 @@ async function runVerifiedCandidate(
   );
 }
 
+async function verifyCandidates(
+  candidates: readonly RescueCandidate[],
+  baseRescue: RescueResult,
+  plan: ProbePlan,
+  onNine: PluginRunResult | undefined,
+  eslintVersions: { v9: string; v10: string },
+  options: ProbeOptions
+): Promise<RescueResult> {
+  let lastRejection: { reason: string; silentDrift?: RescueResult['silentDrift'] } | null = null;
+  for (const candidate of candidates) {
+    const outcome = await verifyRescueCandidate(
+      candidate,
+      {
+        baseline: onNine,
+        baselineVersion: eslintVersions.v9,
+        targetVersion: eslintVersions.v10,
+        readSource: readOptionalFile,
+      },
+      (cand) => runVerifiedCandidate(cand, plan, options)
+    );
+    if (outcome.accepted) {
+      const { residualRules: _r, silentDrift: _s, detail: _d, verificationRejectedReason: _v, ...rest } = baseRescue;
+      return {
+        ...rest,
+        verdict: 'rescuable',
+        crashingRulesAfter: 0,
+        artifact: outcome.artifact,
+      };
+    }
+    lastRejection = { reason: outcome.reason, silentDrift: outcome.silentDrift };
+  }
+
+  return lastRejection
+    ? {
+        ...baseRescue,
+        verificationRejectedReason: lastRejection.reason,
+        ...(lastRejection.silentDrift && !baseRescue.silentDrift ? { silentDrift: lastRejection.silentDrift } : {}),
+      }
+    : baseRescue;
+}
+
 /**
- * Runs only for plugins whose plain v10 result is a regression on ESLint 10.
- * Clean and safe-to-force rows never get a rescue field: a no-op wrap must not
- * be reported as a rescue.
+ * Runs only for plugins or parsers whose plain v10 result is a regression on
+ * ESLint 10. Clean and safe-to-force rows never get a rescue field: a no-op
+ * wrap must not be reported as a rescue.
  *
- * When @eslint/compat does not fully rescue (or triggers SILENT_DRIFT) and
- * ESLint 9 baseline outputs plus removed-API call sites are available, attempts
- * closed-loop verified patch-package and targeted shim rescues, emitting an
- * artifact only after ESLint 9 parity verification passes.
+ * For plugins, runs @eslint/compat first and falls back to closed-loop verified
+ * patch-package / targeted Proxy shims when @eslint/compat does not fully rescue.
+ * For parsers (`plan.mode === 'parser'`), synthesizes and closed-loop verifies
+ * a `wrapParserForESLint10(parser)` shim for missing `ScopeManager#addGlobals`.
  */
 export async function rescuePass(
   results: Record<string, PluginRunResult>,
@@ -436,6 +485,28 @@ export async function rescuePass(
 
   const plan = await wrappedPlan();
   const trackParity = onNine?.ruleOutputs !== undefined;
+  const targetName = meta.pluginName ?? plan.specifier;
+
+  if (plan.mode === 'parser') {
+    const newlyBrokenCrashes =
+      onTen.status === 'rule-crash'
+        ? onTen.crashingRules.filter((r) => eligibility.newlyBroken.includes(r.rule))
+        : [];
+    const targets = extractRemovedApiTargets(newlyBrokenCrashes);
+    const parserShim = buildParserShimCandidate(targetName, targets);
+    if (!parserShim) {
+      return skippedRescue(eslintVersions.v10, 'no parser rescue available for this failure');
+    }
+    const base: RescueResult = {
+      eslintVersion: eslintVersions.v10,
+      compatVersion: COMPAT_VERSION,
+      attempted: true,
+      verdict: 'blocked',
+      crashingRulesBefore: newlyBrokenCrashes.length,
+    };
+    return verifyCandidates([parserShim], base, plan, onNine, eslintVersions, options);
+  }
+
   const wrapped = await probe(
     { ...plan, deps: [...plan.deps, COMPAT_SPEC], fixup: true, recordRuleOutputs: trackParity },
     options
@@ -456,45 +527,14 @@ export async function rescuePass(
   const targets = extractRemovedApiTargets(newlyBrokenCrashes);
   if (targets.length === 0) return compatRescue;
 
-  const pluginName = meta.pluginName ?? plan.specifier;
   const pluginVersion = meta.pluginVersion ?? '0.0.0';
   const candidates: RescueCandidate[] = [];
-  const patchCandidate = await buildPatchPackageCandidate(pluginName, pluginVersion, targets, readOptionalFile);
+  const patchCandidate = await buildPatchPackageCandidate(targetName, pluginVersion, targets, readOptionalFile);
   if (patchCandidate) candidates.push(patchCandidate);
-  const shimCandidate = buildShimCandidate(pluginName, targets);
+  const shimCandidate = buildShimCandidate(targetName, targets);
   if (shimCandidate) candidates.push(shimCandidate);
 
-  let lastRejection: { reason: string; silentDrift?: RescueResult['silentDrift'] } | null = null;
-  for (const candidate of candidates) {
-    const outcome = await verifyRescueCandidate(
-      candidate,
-      {
-        baseline: onNine,
-        baselineVersion: eslintVersions.v9,
-        targetVersion: eslintVersions.v10,
-        readSource: readOptionalFile,
-      },
-      (cand) => runVerifiedCandidate(cand, plan, options)
-    );
-    if (outcome.accepted) {
-      const { residualRules: _r, silentDrift: _s, detail: _d, verificationRejectedReason: _v, ...rest } = compatRescue;
-      return {
-        ...rest,
-        verdict: 'rescuable',
-        crashingRulesAfter: 0,
-        artifact: outcome.artifact,
-      };
-    }
-    lastRejection = { reason: outcome.reason, silentDrift: outcome.silentDrift };
-  }
-
-  return lastRejection
-    ? {
-        ...compatRescue,
-        verificationRejectedReason: lastRejection.reason,
-        ...(lastRejection.silentDrift && !compatRescue.silentDrift ? { silentDrift: lastRejection.silentDrift } : {}),
-      }
-    : compatRescue;
+  return verifyCandidates(candidates, compatRescue, plan, onNine, eslintVersions, options);
 }
 
 /** Shared by the corpus runner and `scan`: both fan out over plugins. */

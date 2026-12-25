@@ -55,6 +55,7 @@ const REMOVED_API_NAMES = new Set([
   'getTokenOrCommentAfter',
   'isSpaceBetweenTokens',
   'getJSDocComment',
+  'addGlobals',
 ]);
 
 const NOT_A_FUNCTION_CALL = /\b([A-Za-z_$][\w$.]*)\.([A-Za-z_$][\w$]*)\s+is not a function/;
@@ -91,13 +92,18 @@ function parseStackFrame(line) {
   return { file, line: lineNumber, column, ...(functionName ? { functionName } : {}) };
 }
 
-function isInternalFrame(file) {
+function isSelfOrNodeFrame(file) {
   const norm = normalizeSlashes(file);
   const selfNorm = normalizeSlashes(SELF_FILE);
   if (!norm || norm === selfNorm || norm.startsWith('node:') || norm.startsWith('internal/')) return true;
   if (norm.includes('<anonymous>')) return true;
-  if (/\/node_modules\/(?:eslint|eslint9|@eslint\/compat)\//.test(norm)) return true;
   return norm.endsWith('/probe.mjs');
+}
+
+function isInternalFrame(file) {
+  if (isSelfOrNodeFrame(file)) return true;
+  const norm = normalizeSlashes(file);
+  return /\/node_modules\/(?:eslint|eslint9|@eslint\/compat)\//.test(norm);
 }
 
 function extractPackagePath(file) {
@@ -134,22 +140,34 @@ async function readSourceLine(filePath, lineNumber, cache) {
   return lines[lineNumber - 1].trim().slice(0, 240);
 }
 
+function isKnownRemovedApi(api) {
+  if (!api) return false;
+  const dot = api.lastIndexOf('.');
+  const method = dot === -1 ? api : api.slice(dot + 1);
+  return REMOVED_API_NAMES.has(method);
+}
+
 async function extractCallSite(err, specifier, lineCache) {
   const stack = err instanceof Error ? String(err.stack ?? '') : '';
   const message = err instanceof Error ? String(err.message ?? '') : String(err ?? '');
   if (!stack) return undefined;
 
   const frames = [];
+  const fallbackFrames = [];
   for (const rawLine of stack.split('\n')) {
     const parsed = parseStackFrame(rawLine);
-    if (!parsed || isInternalFrame(parsed.file)) continue;
-    frames.push(parsed);
+    if (!parsed || isSelfOrNodeFrame(parsed.file)) continue;
+    fallbackFrames.push(parsed);
+    if (!isInternalFrame(parsed.file)) frames.push(parsed);
   }
-  if (frames.length === 0) return undefined;
+  // Only fall back to internal ESLint frames for recognized removed APIs (like
+  // scopeManager.addGlobals thrown from ESLint's SourceCode.finalize()).
+  const pool = frames.length > 0 ? frames : isKnownRemovedApi(detectRemovedApi(message)) ? fallbackFrames : [];
+  if (pool.length === 0) return undefined;
 
   const pkgPrefix = !specifier.startsWith('file:') && !isAbsolute(specifier) ? `node_modules/${specifier}/` : null;
   const chosen =
-    (pkgPrefix ? frames.find((f) => normalizeSlashes(f.file).includes(pkgPrefix)) : undefined) ?? frames[0];
+    (pkgPrefix ? pool.find((f) => normalizeSlashes(f.file).includes(pkgPrefix)) : undefined) ?? pool[0];
   const packagePath = extractPackagePath(chosen.file);
   const sourceLine = await readSourceLine(chosen.file, chosen.line, lineCache);
   const removedApi = detectRemovedApi(message, sourceLine);
@@ -187,14 +205,26 @@ function recordRuleMessage(outputsByRule, rule, file, msg) {
     list = [];
     outputsByRule.set(rule, list);
   }
-  list.push({
+  const entry = {
     file,
     line: Number(msg.line ?? 0),
     column: Number(msg.column ?? 0),
     severity: Number(msg.severity ?? 0),
     message: String(msg.message ?? ''),
     ...(msg.messageId ? { messageId: String(msg.messageId) } : {}),
-  });
+  };
+  list.push(entry);
+  return entry;
+}
+
+function hashRuleMessages(messages) {
+  const hash = createHash('sha256');
+  for (const entry of messages) {
+    hash.update(
+      `${entry.file}|${entry.line}|${entry.column}|${entry.severity}|${entry.messageId ?? ''}|${entry.message}\n`
+    );
+  }
+  return hash.digest('hex');
 }
 
 function finalizeRuleOutputs(outputsByRule) {
@@ -202,19 +232,22 @@ function finalizeRuleOutputs(outputsByRule) {
   for (const rule of [...outputsByRule.keys()].sort()) {
     const sorted = [...outputsByRule.get(rule)].sort(compareRuleMessages);
     if (sorted.length === 0) continue;
-    const hash = createHash('sha256');
-    for (const entry of sorted) {
-      hash.update(
-        `${entry.file}|${entry.line}|${entry.column}|${entry.severity}|${entry.messageId ?? ''}|${entry.message}\n`
-      );
-    }
     result[rule] = {
       count: sorted.length,
-      digest: hash.digest('hex'),
+      digest: hashRuleMessages(sorted),
       messages: sorted.slice(0, OUTPUT_SAMPLE_CAP),
     };
   }
   return result;
+}
+
+function finalizeFileDigests(messagesByFile) {
+  const digests = {};
+  for (const file of [...messagesByFile.keys()].sort()) {
+    const sorted = [...messagesByFile.get(file)].sort(compareRuleMessages);
+    digests[file] = hashRuleMessages(sorted);
+  }
+  return digests;
 }
 
 /**
@@ -302,6 +335,191 @@ function pickFlatConfig(entries) {
   return [...entries].sort((a, b) => score(b) - score(a))[0] ?? null;
 }
 
+const PARSER_GLOBALS = { console: 'readonly', window: 'readonly', process: 'readonly' };
+
+async function runParserMode(input, result, emit, lineCache) {
+  const {
+    specifier,
+    settings = null,
+    parserOptions = null,
+    cwd = process.cwd(),
+    files = [],
+    shimModule = null,
+    recordFiles = false,
+    recordRuleOutputs = false,
+  } = input;
+  const baseDir = resolve(cwd);
+
+  let parser;
+  try {
+    const mod = await import(specifier);
+    parser = mod.default ?? mod;
+    if (
+      parser &&
+      typeof parser === 'object' &&
+      parser.default &&
+      typeof parser.parseForESLint !== 'function' &&
+      typeof parser.parse !== 'function'
+    ) {
+      parser = parser.default;
+    }
+    if (
+      !parser ||
+      typeof parser !== 'object' ||
+      (typeof parser.parseForESLint !== 'function' && typeof parser.parse !== 'function')
+    ) {
+      throw new Error('parser module exports neither "parseForESLint" nor "parse"');
+    }
+    result.parserLoaded = true;
+  } catch (err) {
+    result.parserLoaded = false;
+    const info = errorInfo(err);
+    const callSite = await extractCallSite(err, specifier, lineCache);
+    result.error = callSite ? { ...info, callSite } : info;
+    await emit();
+    return;
+  }
+
+  let eslintApi;
+  try {
+    eslintApi = await import('eslint');
+  } catch (err) {
+    result.phase = 'eslint-load';
+    result.error = errorInfo(err);
+    await emit();
+    return;
+  }
+  const { Linter } = eslintApi;
+
+  if (shimModule) {
+    try {
+      const shimUrl = shimModule.startsWith('file:') ? shimModule : pathToFileURL(resolve(shimModule)).href;
+      const shimMod = await import(shimUrl);
+      const wrapParser = shimMod.wrapParserForESLint10 ?? shimMod.wrapParser ?? shimMod.default;
+      if (typeof wrapParser !== 'function') {
+        throw new Error('shim module must export wrapParserForESLint10(parser)');
+      }
+      parser = wrapParser(parser);
+    } catch (err) {
+      result.phase = 'shim-load';
+      result.error = errorInfo(err);
+      await emit();
+      return;
+    }
+  }
+
+  result.totalRules = 1;
+  result.phase = 'lint';
+
+  const lintableGlob = globFor(files);
+  const parserConfig = [
+    {
+      files: [lintableGlob],
+      languageOptions: {
+        parser,
+        ecmaVersion: 'latest',
+        sourceType: typeof parserOptions?.sourceType === 'string' ? parserOptions.sourceType : 'module',
+        parserOptions: {
+          ...(parserOptions ?? {}),
+          ecmaFeatures: { jsx: true, ...(parserOptions?.ecmaFeatures ?? {}) },
+        },
+        globals: PARSER_GLOBALS,
+      },
+      ...(settings ? { settings } : {}),
+      rules: { 'no-undef': 'error' },
+    },
+  ];
+
+  const linter = new Linter({ cwd: baseDir });
+  const crashed = new Map();
+  const outputsByRule = recordRuleOutputs ? new Map() : null;
+  const messagesByFile = recordRuleOutputs ? new Map() : null;
+
+  const noteCrash = (rule, message, file, callSite) => {
+    const seen = crashed.get(rule);
+    if (seen) {
+      seen.files.push(file);
+      if (!seen.callSite && callSite) seen.callSite = callSite;
+    } else {
+      crashed.set(rule, { message, files: [file], callSite });
+    }
+  };
+
+  for (const file of files) {
+    if (Date.now() > DEADLINE) break;
+    const seenAddGlobals = crashed.get('addGlobals');
+    const seenParserCrash = crashed.get('parser');
+    if (
+      (seenAddGlobals && (!recordFiles || seenAddGlobals.files.length >= EVIDENCE_CAP)) ||
+      (seenParserCrash && (!recordFiles || seenParserCrash.files.length >= EVIDENCE_CAP))
+    ) {
+      break;
+    }
+
+    const absFile = isAbsolute(file) ? file : join(baseDir, file);
+    let code;
+    try {
+      code = await readFile(absFile, 'utf8');
+    } catch {
+      continue;
+    }
+
+    const relFile = relativeLintFile(baseDir, absFile);
+    result.lintedFiles += 1;
+    if (messagesByFile && !messagesByFile.has(relFile)) messagesByFile.set(relFile, []);
+
+    try {
+      const messages = linter.verify(code, parserConfig, absFile);
+      result.totalMessages += messages.length;
+      for (const msg of messages) {
+        if (msg.fatal) {
+          if (msg.ruleId) {
+            noteCrash(msg.ruleId, firstLine(msg.message), file, undefined);
+          } else if (/\baddGlobals\s+is not a function\b/i.test(msg.message)) {
+            noteCrash('addGlobals', firstLine(msg.message), file, {
+              file: absFile,
+              line: Number(msg.line ?? 1),
+              column: Number(msg.column ?? 1),
+              removedApi: 'scopeManager.addGlobals',
+            });
+          } else {
+            result.parseErrors += 1;
+            if (!result.firstParseError) result.firstParseError = firstLine(msg.message);
+          }
+          continue;
+        }
+        if (outputsByRule && msg.ruleId) {
+          const entry = recordRuleMessage(outputsByRule, msg.ruleId, relFile, msg);
+          if (messagesByFile) messagesByFile.get(relFile).push(entry);
+        }
+      }
+    } catch (err) {
+      const message = firstLine(err?.message ?? err);
+      const callSite = await extractCallSite(err, specifier, lineCache);
+      const crashKey = /\baddGlobals\s+is not a function\b/i.test(message) ? 'addGlobals' : 'parser';
+      noteCrash(crashKey, message, file, callSite);
+    }
+  }
+
+  result.crashingRules = [...crashed].map(([rule, { message, files: hitFiles, callSite }]) => ({
+    rule,
+    message,
+    ...(recordFiles
+      ? {
+          file: hitFiles[0],
+          fileCount: hitFiles.length,
+          ...(hitFiles.length >= EVIDENCE_CAP ? { fileCountCapped: true } : {}),
+        }
+      : {}),
+    ...(callSite ? { callSite } : {}),
+  }));
+  if (outputsByRule) result.ruleOutputs = finalizeRuleOutputs(outputsByRule);
+  if (messagesByFile) result.fileDigests = finalizeFileDigests(messagesByFile);
+  result.phase = 'done';
+  result.ok = true;
+  await emit();
+}
+
 async function main() {
   const result = {
     phase: 'load',
@@ -327,6 +545,7 @@ async function main() {
   }
 
   const {
+    mode = 'plugin',
     specifier,
     namespace,
     settings = null,
@@ -340,6 +559,11 @@ async function main() {
   } = input;
   const baseDir = resolve(cwd);
   const lineCache = new Map();
+
+  if (mode === 'parser') {
+    await runParserMode(input, result, emit, lineCache);
+    return;
+  }
 
   // --- load phase -----------------------------------------------------------
   let plugin;

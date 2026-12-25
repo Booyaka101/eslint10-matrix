@@ -30,6 +30,7 @@ function runNode(cwd: string, script: string): Promise<{ code: number | null; st
 }
 
 export interface SandboxOptions {
+  mode?: 'plugin' | 'parser';
   fixup?: boolean;
   recordFiles?: boolean;
   recordRuleOutputs?: boolean;
@@ -54,8 +55,10 @@ export interface SandboxOptions {
  * plugin's own bare imports resolve there too; a bare file name is imported
  * from test/fixtures/plugins by URL, as the single-file fixtures always were.
  */
-async function installPlugin(dir: string, plugin: string): Promise<string> {
-  if (!isAbsolute(plugin)) return pathToFileURL(join(PLUGINS, plugin)).href;
+async function installPlugin(dir: string, plugin: string, mode: 'plugin' | 'parser'): Promise<string> {
+  if (!isAbsolute(plugin)) {
+    return pathToFileURL(join(mode === 'parser' ? PARSERS : PLUGINS, plugin)).href;
+  }
   const manifest = JSON.parse(await readFile(join(plugin, 'package.json'), 'utf8')) as { name: string };
   await cp(plugin, join(dir, 'node_modules', ...manifest.name.split('/')), { recursive: true });
   return manifest.name;
@@ -75,7 +78,8 @@ export async function probeFixturePlugin(
   await mkdir(scratch, { recursive: true });
   await cp(PROBE, join(scratch, 'probe.mjs'));
   if (options.eslintDir) await symlink(options.eslintDir, join(dir, 'node_modules', 'eslint'), 'junction');
-  const specifier = await installPlugin(dir, plugin);
+  const mode = options.mode ?? 'plugin';
+  const specifier = await installPlugin(dir, plugin, mode);
   if (!options.files) await cp(CORPUS_DIR, join(dir, 'fixtures'), { recursive: true });
 
   let shimModule: string | null = null;
@@ -87,6 +91,7 @@ export async function probeFixturePlugin(
   await writeFile(
     join(scratch, 'probe-input.json'),
     JSON.stringify({
+      ...(mode === 'parser' ? { mode } : {}),
       specifier,
       namespace,
       settings: null,

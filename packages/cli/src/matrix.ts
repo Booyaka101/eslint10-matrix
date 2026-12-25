@@ -136,8 +136,26 @@ export interface PluginRunResult {
   configInvalidRules?: string[];
   /** Per-rule non-fatal output records captured for differential parity checking. */
   ruleOutputs?: Record<string, RuleOutputRecord>;
+  /** Deterministic per-file SHA-256 digests of `no-undef` diagnostics in parser mode. */
+  fileDigests?: Record<string, string>;
   /** Present when non-crashing rule outputs diverged silently from the ESLint 9 baseline. */
   silentDrift?: SilentDriftReport;
+}
+
+export type ParserVerdict = 'clean' | 'rescuable' | 'silent-drift' | 'blocked';
+
+export interface ParserScanResult {
+  name: string;
+  specifier: string;
+  version: string | null;
+  files: string[];
+  lintedFiles: number;
+  via?: { config: string; configVersion: string };
+  verdict: ParserVerdict;
+  reason: string;
+  results: Record<string, PluginRunResult>;
+  rescue?: RescueResult;
+  snippet?: string;
 }
 
 export type FixupFunction = 'fixupPluginRules' | 'fixupConfigRules';

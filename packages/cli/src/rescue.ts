@@ -14,6 +14,11 @@ import { regressionOnTen } from './report.js';
 export const COMPAT_VERSION = '2.1.1';
 export const COMPAT_SPEC = `@eslint/compat@${COMPAT_VERSION}`;
 
+/** Matches ESLint 10's missing ScopeManager#addGlobals(names) parser failure. */
+export function isAddGlobalsFailure(message: string): boolean {
+  return /\baddGlobals\s+is not a function\b/i.test(message);
+}
+
 /** Causes a rule wrapper cannot touch: nothing else is guessed at. */
 const NOT_RESCUABLE: ReadonlyArray<readonly [RegExp, string]> = [
   [/cannot find (module|package)|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND/i, 'missing dependency'],
@@ -52,7 +57,10 @@ export function rescueEligibility(onNine: PluginRunResult | undefined, onTen: Pl
 
   // A plugin that breaks both ways is what PARTIAL-RESCUE is for, so the pass is
   // skipped only when every new failure has a cause a wrapper cannot touch.
+  // `scopeManager.addGlobals is not a function` is eligible for parser rescue
+  // even when wrapped in a "Parsing error:" message.
   const reasons = messages.map((message) => {
+    if (isAddGlobalsFailure(message)) return null;
     const match = NOT_RESCUABLE.find(([pattern]) => pattern.test(message));
     return match?.[1] ?? null;
   });
@@ -153,7 +161,7 @@ export function deriveRescue(
 // --- Removed-API stack capture -> targeted shim / patch-package rescue -------
 
 interface RemovedApiSpec {
-  readonly scope: 'context' | 'sourceCode';
+  readonly scope: 'context' | 'sourceCode' | 'scopeManager';
   readonly needsNodeTracking?: boolean;
   /** Rewrites one offending line containing this removed API call, or returns null if unsafe. */
   readonly rewriteLine?: (line: string, receiverPattern: string) => string | null;
@@ -229,6 +237,10 @@ const REMOVED_API_CATALOG: Readonly<Record<string, RemovedApiSpec>> = {
     rewriteLine: rewriteCall('getTokenOrCommentAfter\\(([^(),]+)\\)', '$1.getTokenAfter($2, { includeComments: true })'),
     shimHandler: '(node, options) => sc.getTokenAfter(node, normalizeTokenOption(options))',
   },
+  addGlobals: {
+    scope: 'scopeManager',
+    shimHandler: '',
+  },
 };
 
 const MESSAGE_CALL_PATTERN = /\b([A-Za-z_$][\w$.]*)\.([A-Za-z_$][\w$]*)\s+is not a function/;
@@ -238,7 +250,7 @@ export interface RemovedApiTarget {
   api: string;
   receiver?: string;
   method: string;
-  scope: 'context' | 'sourceCode';
+  scope: 'context' | 'sourceCode' | 'scopeManager';
   callSite?: CrashCallSite;
 }
 
@@ -527,7 +539,13 @@ export async function buildPatchPackageCandidate(
  * 10 APIs observed in the captured crash stack frames.
  */
 export function buildShimCandidate(pluginName: string, targets: readonly RemovedApiTarget[]): RescueCandidate | null {
-  const methods = [...new Set(targets.map((t) => t.method).filter((m) => m in REMOVED_API_CATALOG))].sort();
+  const methods = [
+    ...new Set(
+      targets
+        .map((t) => t.method)
+        .filter((m) => m in REMOVED_API_CATALOG && REMOVED_API_CATALOG[m]!.scope !== 'scopeManager')
+    ),
+  ].sort();
   if (methods.length === 0) return null;
 
   const contextMethods = methods.filter((m) => REMOVED_API_CATALOG[m]!.scope === 'context');
@@ -649,6 +667,166 @@ export function buildShimCandidate(pluginName: string, targets: readonly Removed
     filename: `eslint10-shim-${safeSlug}.mjs`,
     content: lines.join('\n'),
     apis,
+    targetFiles,
+    verified: false,
+  };
+}
+
+/**
+ * Synthesizes an unverified ESM parser shim implementing `wrapParserForESLint10(parser)`
+ * for parsers returning an ESLint 9 `ScopeManager` without `addGlobals(names)`.
+ * Follows `eslint-scope` `GlobalScope#__addVariables` semantics and falls back
+ * to a `Proxy(Object.create(scopeManager))` when the `ScopeManager` is frozen.
+ */
+export function buildParserShimCandidate(
+  parserName: string,
+  targets: readonly RemovedApiTarget[]
+): RescueCandidate | null {
+  const addGlobalsTargets = targets.filter((t) => t.method === 'addGlobals');
+  if (addGlobalsTargets.length === 0) return null;
+
+  const lines: string[] = [
+    `// Targeted ESLint 10 parser compatibility shim for ${parserName}`,
+    '// Adds ScopeManager#addGlobals(names) per eslint-scope semantics',
+    '',
+    'function replaceArray(owner, key, next) {',
+    '  try {',
+    '    owner[key] = next;',
+    '  } catch {',
+    '    if (Array.isArray(owner[key])) {',
+    '      owner[key].length = 0;',
+    '      owner[key].push(...next);',
+    '    }',
+    '  }',
+    '}',
+    '',
+    'function createAddGlobals(scopeManager) {',
+    '  return function addGlobals(names) {',
+    '    const globalScope = scopeManager.globalScope ?? scopeManager.scopes?.[0];',
+    '    if (!globalScope || !globalScope.set || !Array.isArray(globalScope.variables)) return;',
+    '    const list = Array.isArray(names) ? names : [];',
+    '    for (const name of list) {',
+    '      if (typeof globalScope.__defineGeneric === "function") {',
+    '        globalScope.__defineGeneric(name, globalScope.set, globalScope.variables, null, null);',
+    '      } else if (!globalScope.set.has(name)) {',
+    '        const variable = {',
+    '          name,',
+    '          identifiers: [],',
+    '          references: [],',
+    '          defs: [],',
+    '          tainted: false,',
+    '          stack: true,',
+    '          scope: globalScope,',
+    '        };',
+    '        globalScope.set.set(name, variable);',
+    '        globalScope.variables.push(variable);',
+    '      }',
+    '    }',
+    '',
+    '    const namesSet = new Set(list);',
+    '',
+    '    if (Array.isArray(globalScope.through)) {',
+    '      const remaining = [];',
+    '      for (const reference of globalScope.through) {',
+    '        const refName = reference?.identifier?.name;',
+    '        if (typeof refName === "string" && namesSet.has(refName)) {',
+    '          const variable = globalScope.set.get(refName);',
+    '          if (variable) {',
+    '            reference.resolved = variable;',
+    '            if (Array.isArray(variable.references)) variable.references.push(reference);',
+    '            continue;',
+    '          }',
+    '        }',
+    '        remaining.push(reference);',
+    '      }',
+    '      replaceArray(globalScope, "through", remaining);',
+    '    }',
+    '',
+    '    if (globalScope.implicit) {',
+    '      if (Array.isArray(globalScope.implicit.variables)) {',
+    '        const keptVars = globalScope.implicit.variables.filter((variable) => {',
+    '          if (namesSet.has(variable.name)) {',
+    '            globalScope.implicit.set?.delete?.(variable.name);',
+    '            return false;',
+    '          }',
+    '          return true;',
+    '        });',
+    '        replaceArray(globalScope.implicit, "variables", keptVars);',
+    '      }',
+    '      if (Array.isArray(globalScope.implicit.left)) {',
+    '        const keptLeft = globalScope.implicit.left.filter(',
+    '          (reference) => !namesSet.has(reference?.identifier?.name)',
+    '        );',
+    '        replaceArray(globalScope.implicit, "left", keptLeft);',
+    '      }',
+    '    }',
+    '  };',
+    '}',
+    '',
+    'function ensureAddGlobals(scopeManager) {',
+    '  if (!scopeManager || typeof scopeManager !== "object") return scopeManager;',
+    '  if (typeof scopeManager.addGlobals === "function") return scopeManager;',
+    '  const addGlobals = createAddGlobals(scopeManager);',
+    '  if (!Object.isFrozen(scopeManager) && Object.isExtensible(scopeManager)) {',
+    '    try {',
+    '      Object.defineProperty(scopeManager, "addGlobals", {',
+    '        value: addGlobals,',
+    '        configurable: true,',
+    '        writable: true,',
+    '        enumerable: false,',
+    '      });',
+    '      if (typeof scopeManager.addGlobals === "function") return scopeManager;',
+    '    } catch {',
+    '      // Fall through to Proxy fallback when assignment is disallowed.',
+    '    }',
+    '  }',
+    '  // Proxy over Object.create avoids Proxy invariants on frozen ScopeManager instances.',
+    '  return new Proxy(Object.create(scopeManager), {',
+    '    get(_target, prop) {',
+    '      if (prop === "addGlobals") return addGlobals;',
+    '      const value = Reflect.get(scopeManager, prop, scopeManager);',
+    '      return typeof value === "function" ? value.bind(scopeManager) : value;',
+    '    },',
+    '  });',
+    '}',
+    '',
+    'export function wrapParserForESLint10(parser) {',
+    '  if (!parser || typeof parser !== "object" || typeof parser.parseForESLint !== "function") {',
+    '    return parser;',
+    '  }',
+    '  const wrapped = Object.assign(Object.create(Object.getPrototypeOf(parser)), parser);',
+    '  wrapped.parseForESLint = function parseForESLint(code, options) {',
+    '    const result = parser.parseForESLint(code, options);',
+    '    if (!result || typeof result !== "object" || !result.scopeManager) return result;',
+    '    const scopeManager = ensureAddGlobals(result.scopeManager);',
+    '    return scopeManager === result.scopeManager ? result : { ...result, scopeManager };',
+    '  };',
+    '  return wrapped;',
+    '}',
+    '',
+    'export default wrapParserForESLint10;',
+    '',
+  ];
+
+  const safeSlug =
+    parserName
+      .replace(/^@/, '')
+      .replace(/^\.+\//, '')
+      .replace(/\.[cm]?js$/i, '')
+      .replace(/[^a-zA-Z0-9._-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'parser';
+  const apis = [...new Set(addGlobalsTargets.map((t) => t.api))].sort();
+  const targetFiles = [
+    ...new Set(
+      addGlobalsTargets.map((t) => t.callSite?.packagePath ?? t.callSite?.file).filter((v): v is string => Boolean(v))
+    ),
+  ].sort();
+
+  return {
+    kind: 'shim',
+    filename: `eslint10-parser-shim-${safeSlug}.mjs`,
+    content: lines.join('\n'),
+    apis: apis.length > 0 ? apis : ['scopeManager.addGlobals'],
     targetFiles,
     verified: false,
   };
