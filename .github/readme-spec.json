@@ -2,7 +2,7 @@
   "title": "eslint10-matrix",
   "repo_slug": "eslint10-matrix",
   "category": "ESLINT / COMPATIBILITY",
-  "meta_right": "v1.6.0 · NODE 22 · MIT",
+  "meta_right": "v1.7.1 · NODE 22 · MIT",
   "tagline": "Nightly execution matrix for ESLint plugins on real ESLint 9 and 10 installs, plus a CLI for your repo.",
   "schematic": "lint",
   "status": "ok",
@@ -10,12 +10,12 @@
     ["Matrix Corpus", "54 plugins nightly"],
     ["Targets", "ESLint 9.39 / 10.17"],
     ["Runtime", "Node >= 22 · 0 deps"],
-    ["Package", "npm · v1.6.0"]
+    ["Package", "npm · v1.7.1"]
   ],
   "buttons": [
     {"label": "LIVE MATRIX", "primary": true},
     {"label": "QUICK START"},
-    {"label": "RELEASE V1.6.0"}
+    {"label": "RELEASE V1.7.1"}
   ],
   "pipeline": [
     {

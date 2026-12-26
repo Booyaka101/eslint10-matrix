@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1 - 2026-12-26
+
+- **Metadata:** corrected author and copyright name from `Christiaan Bosch` to `Christo Bosch` in `LICENSE`, `packages/cli/LICENSE`, `packages/runner/LICENSE`, and `packages/cli/package.json` (`#22`).
+- **Nightly matrix:** refreshed `matrix.json` (snapshot `2026-12-26T11:32:36.615Z`, ESLint `9.39.5` vs `10.17.0`), picking up `eslint-plugin-jsdoc@65.10.1`, `@vitest/eslint-plugin@1.6.29`, and `@tanstack/eslint-plugin-query@5.108.10` with unchanged compatibility verdicts.
+- **Version sync:** bumped workspace versions to `1.7.1` across `package.json`, `packages/cli/package.json`, `packages/runner/package.json`, and `package-lock.json`, and updated release references in `README.md`, `packages/cli/README.md`, and `.github/readme-spec.json`.
+
 ## 1.7.0 - 2026-12-25
 
 - **Custom parser target resolution (`packages/cli/src/resolve-config.ts`).**
