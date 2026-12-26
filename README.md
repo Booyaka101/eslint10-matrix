@@ -21,11 +21,11 @@
     </picture>
   </a>
   &nbsp;
-  <a href="https://github.com/Booyaka101/eslint10-matrix/releases/tag/v1.7.0">
+  <a href="https://github.com/Booyaka101/eslint10-matrix/releases/tag/v1.7.1">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/assets/btn-3-dark.svg" />
       <source media="(prefers-color-scheme: light)" srcset=".github/assets/btn-3-light.svg" />
-      <img alt="Release v1.7.0" src=".github/assets/btn-3-light.svg" height="34" />
+      <img alt="Release v1.7.1" src=".github/assets/btn-3-light.svg" height="34" />
     </picture>
   </a>
 </p>
