@@ -23,7 +23,7 @@
     "directory": "packages/cli"
   },
   "license": "MIT",
-  "author": "Christiaan Bosch <cbosch101@gmail.com>",
+  "author": "Christo Bosch <cbosch101@gmail.com>",
   "type": "module",
   "bin": {
     "eslint10-matrix": "dist/index.js"
