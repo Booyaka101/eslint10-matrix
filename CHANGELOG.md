@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0 - 2027-01-02
+
+- **Static site (`site/build.mjs`):** redesigned the published compatibility matrix with the Booyaka v3 design system (Pure Paper light, Crisp Obsidian dark, Signal Terracotta accent), with zero CDN links or runtime fetches. Adds a sticky 46px top instrument bar with Matrix and Methodology tabs, inline hairline metric ledger with proportional status distribution bar, segmented verdict filter (including `silent-drift` when present), actionable-only toggle, `/` search across name/version/peer range, `?` keyboard shortcuts popover, semantic 3px left accent bars, slash `<wbr />` wrapping on scoped names, `booyaka:theme` persistence with cross-tab and same-origin `postMessage` sync, and `?embed=1` mode.
+- **Site fixes:** removed double-escaping in `cellDetail()`, switched inline link color to `--accent-ink` (`6.73:1` on light `--bg`), dropped unused `readStorage` helper, and guarded `/` and `?` shortcuts against modifier chords and `contentEditable` targets.
+- **Version sync:** bumped workspace versions to `1.8.0` across `package.json`, `packages/cli/package.json`, `packages/runner/package.json`, and `package-lock.json`, and updated release references in `README.md`, `packages/cli/README.md`, and `.github/readme-spec.json`.
+
 ## 1.7.1 - 2026-12-26
 
 - **Metadata:** corrected author and copyright name from `Christiaan Bosch` to `Christo Bosch` in `LICENSE`, `packages/cli/LICENSE`, `packages/runner/LICENSE`, and `packages/cli/package.json` (`#22`).
