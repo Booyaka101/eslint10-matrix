@@ -438,7 +438,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 button, input { font: inherit; color: inherit; }
-a { color: var(--accent); text-decoration: none; }
+a { color: var(--accent-ink); text-decoration: none; }
 a:hover { text-decoration: underline; }
 code { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -1068,7 +1068,6 @@ npx eslint10-matrix scan</pre>
   var iconSun = document.getElementById('icon-sun');
   var iconMoon = document.getElementById('icon-moon');
 
-  function readStorage(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function writeStorage(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
   function currentTheme() {
     var t = document.documentElement.dataset.theme;
@@ -1206,12 +1205,14 @@ npx eslint10-matrix scan</pre>
   if (shortcutsClose) shortcutsClose.addEventListener('click', function () { toggleShortcuts(false); });
 
   document.addEventListener('keydown', function (ev) {
-    var tag = (ev.target && ev.target.tagName) || '';
-    var editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    var target = ev.target;
+    var tag = (target && target.tagName) || '';
+    var editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(target && target.isContentEditable);
     if (ev.key === 'Escape') {
       toggleShortcuts(false);
       return;
     }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (!editing && ev.key === '/') {
       ev.preventDefault();
       var matrixTab = document.querySelector('[data-tab="matrix"]');
